@@ -206,8 +206,8 @@
         }
         {
           workspace = "2";
-          command = "firefox";
-          class = "firefox";
+          command = "helium";
+          class = "helium";
           silent = true;
         }
         {
@@ -1405,7 +1405,7 @@
   # ── Home Manager Extra ───────────────────────────────────────────────────
   my.homeManager.extraConfig = {
     my.programs = {
-      # F10-desktop: discord/firefox/obsidian/thunderbird/vscode already mkDefault'd by
+      # F10-desktop: discord/obsidian/thunderbird/vscode already mkDefault'd by
       # homeProfiles.desktop (profiles/home/config.nix:26-38) — only genuinely per-host
       # extras kept below. localsend/whatsapp-electron/youtube-music + direnv spotify
       # secretFiles moved to homeProfiles.desktop (recon D2/D3).

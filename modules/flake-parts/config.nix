@@ -96,7 +96,7 @@ let
     options = {
       browser = lib.mkOption {
         type = lib.types.str;
-        default = "firefox";
+        default = "helium";
         description = "Default web browser application.";
       };
       emailClient = lib.mkOption {

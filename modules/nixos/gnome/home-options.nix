@@ -19,7 +19,7 @@ in
       type = lib.types.listOf lib.types.str;
       # Build favorite apps list from defaults config
       default = [
-        "${defaults.browser or "firefox"}.desktop"
+        "${defaults.browser or "helium"}.desktop"
         "code.desktop"
         "org.gnome.Terminal.desktop"
         "spotify.desktop"

@@ -119,7 +119,7 @@
   defaults = {
     # Default web browser
     # Consumed by: xdg settings, desktop shortcuts
-    browser = "firefox";
+    browser = "helium";
 
     # Default email client
     # Consumed by: desktop entries, mailto: handlers

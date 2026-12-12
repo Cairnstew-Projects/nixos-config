@@ -35,8 +35,12 @@ in
             (lib.mkDefault config.age.secrets."spotify-cred".path);
         };
       };
+      # Firefox is off by default everywhere: Helium (enabled by
+      # my.profiles.workstation for every workstation host) is the browser in
+      # use. Opt back in per host with
+      # `my.homeManager.extraConfig.my.programs.firefox.enable = true;`.
       firefox = {
-        enable = lib.mkDefault true;
+        enable = lib.mkDefault false;
         extensions = lib.mkDefault [ "ublock-origin" "1password" "ai-exporter" ];
       };
       # qutebrowser has no extension API; the module wires the 1Password CLI

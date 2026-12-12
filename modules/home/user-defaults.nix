@@ -20,11 +20,11 @@ in
       enable = true;
       defaultApplications = {
         # Web browser
-        "text/html" = "${defaults.browser or "firefox"}.desktop";
-        "x-scheme-handler/http" = "${defaults.browser or "firefox"}.desktop";
-        "x-scheme-handler/https" = "${defaults.browser or "firefox"}.desktop";
-        "x-scheme-handler/about" = "${defaults.browser or "firefox"}.desktop";
-        "x-scheme-handler/unknown" = "${defaults.browser or "firefox"}.desktop";
+        "text/html" = "${defaults.browser or "helium"}.desktop";
+        "x-scheme-handler/http" = "${defaults.browser or "helium"}.desktop";
+        "x-scheme-handler/https" = "${defaults.browser or "helium"}.desktop";
+        "x-scheme-handler/about" = "${defaults.browser or "helium"}.desktop";
+        "x-scheme-handler/unknown" = "${defaults.browser or "helium"}.desktop";
 
         # Email
         "x-scheme-handler/mailto" = "${defaults.emailClient or "thunderbird"}.desktop";
@@ -45,7 +45,7 @@ in
       TERMINAL = defaults.terminal or "ghostty";
 
       # Browser
-      BROWSER = defaults.browser or "firefox";
+      BROWSER = defaults.browser or "helium";
 
       # Locale if specified
       LANG = flake.config.location.defaultLocale or "en_GB.UTF-8";

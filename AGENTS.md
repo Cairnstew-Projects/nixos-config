@@ -232,9 +232,9 @@ my.profiles = {
 | Profile | Purpose | Programs |
 |---------|---------|----------|
 | `common` | Basic shell tools | bash, zsh, direnv, gh, ghostty, just, yazi, superfile |
-| `desktop` | GUI applications | firefox, discord, spotify, obs-studio, obsidian, thunderbird, … |
+| `desktop` | GUI applications | discord, spotify, obs-studio, obsidian, thunderbird, … (Helium is enabled by `my.profiles.workstation`, not this profile; Firefox is opt-in per host) |
 | `development` | Dev tools | vscode, cudatext, obsidian (zed is opt-in per host) |
-| `server` | Server user | minimal GUI (firefox off, vscode on) |
+| `server` | Server user | minimal GUI (vscode on, no browser) |
 | `minimal` | Essential only | bash only |
 
 **Example:**
