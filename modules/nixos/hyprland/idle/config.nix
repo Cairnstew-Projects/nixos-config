@@ -171,6 +171,12 @@ in
           Type = "simple";
           ExecStart = "${pkgs.hypridle}/bin/hypridle";
           Restart = "on-failure";
+          # `lock_cmd` runs the locker as a child of this unit, so it lives in
+          # hypridle.service's cgroup. The default (control-group) stop SIGTERMs
+          # every process there, i.e. it kills a running lock screen — which is
+          # how the night-window `try-restart` left Hyprland locked with no
+          # password prompt (2026-12-12, desktop). Kill only the daemon.
+          KillMode = "process";
         };
       };
     })

@@ -24,6 +24,16 @@ in
 
     environment.systemPackages = [ lockPkg ];
 
+    # A locker that dies without sending `unlock_and_destroy` (killed, crashed)
+    # leaves Hyprland's session-lock state stuck: `ext_session_lock` stays
+    # "locked" with no surface, so the desktop renders locked with no password
+    # prompt and every later lock request is refused with "Cannot re-lock,
+    # misc:allow_session_lock_restore is disabled" (2026-12-12, desktop: the
+    # night-window `try-restart hypridle` SIGTERM'd the running hyprlock, which
+    # sits in hypridle's cgroup, and the session was unusable until unlock was
+    # restored). With restore enabled, a fresh locker takes over instead.
+    my.desktop.hyprland.settings.misc.allow_session_lock_restore = lib.mkDefault true;
+
     # The swaylock/hyprlock config files are written by ./theme.nix (all colour
     # code lives there).
 
