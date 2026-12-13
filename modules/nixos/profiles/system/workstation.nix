@@ -154,14 +154,19 @@ in
         # The new-tab wallpaper needs no setting here: theme.nix generates it
         # from the resolved palette, so it follows my.theming.scheme.
         #
-        # Personal shortcuts, minus the live opencode console entry (its URL
-        # carries a wrk_ token that must not be committed).
+        # Personal shortcuts as they stand in the live profile (2026-12-13),
+        # minus the opencode console entry (its URL carries a wrk_ token that
+        # must not be committed; it survives as a browser-side extra because
+        # the merge unions by URL).
         newTabShortcuts = lib.mkDefault [
           { title = "YouTube"; url = "https://www.youtube.com/"; }
           { title = "Nixos-config"; url = "https://github.com/Cairnstew/nixos-config"; }
           { title = "Wattpad"; url = "https://www.wattpad.com/home"; }
           { title = "Spotify"; url = "https://open.spotify.com/"; }
           { title = "Kick - XQC"; url = "https://kick.com/xqc"; }
+          { title = "ChatGPT"; url = "https://chatgpt.com/"; }
+          { title = "Claude"; url = "https://claude.ai/new?redirect=claude.com&via=cookie"; }
+          { title = "GCP Cloud"; url = "https://console.cloud.google.com/"; }
         ];
         # Spotify Web / Netflix need the Widevine CDM, which Helium does not
         # ship. The module links the unfree package into the profile and writes
