@@ -3331,3 +3331,13 @@ Symptom: following AGENTS.md:30 (~"search GOTCHAS with `just gotcha <regex>`"), 
 Cause: the recipe is `gotcha *args:` → `@python3 tools/gotcha.py {{ args }}` (`justfile:75`), so `{{ args }}` is substituted unquoted and the shell splits the pattern into separate argv words.
 
 Fix/practice: keep the pattern space-free at the shell level — `just gotcha 'systemctl.*cat'` (regex `.` matches the space) — or call the script directly, `python3 tools/gotcha.py 'systemctl cat'`. A hard argparse exit means "the search never ran", not "no match"; only a normal `no entry matches '…'` line means the entry is absent.
+
+---
+
+**Helium/Chromium tab groups cannot be nixified — no policy, no pref, no CDP; the live groups sit in the browser's binary, OSCrypt-mirrored session files** (2026-12-13, desktop)
+
+Symptom: asked to "set live tab groups in the Nix config". The profile has two real groups (`Entertainment`, `Development`), but nothing in repo options can carry them and no obvious surface accepts them.
+
+Cause, verified three ways on the pinned `helium-0.22.7.1`: (1) scanning `opt/helium/chrome` shows every `TabGroup*` string is a histogram/UI symbol (`ActiveTabGroupCount`, `AndroidTabGroupContextMenu*`, `ConnectLocalTabGroup`) — no policy handler, and the package ships no `policy_templates.json`, so `my.programs.helium.policies`/`recommendedPolicies` cannot express them; (2) `Default/Preferences` holds only `saved_tab_groups.{deleted_group_ids,did_enable_shared_tab_groups_in_last_session,specifics_to_data_migration}` — the titles live in `Default/Sessions/Tabs_*` (SNSS v3), mirrored into `Default/Sessions_Encrypted/` and rewritten on every start/exit, so a Nix-written file is stale in minutes and unmergeable; (3) launching the pinned binary headless with `--remote-debugging-port` and dumping `/json/protocol` gives 59 domains with no tab-group command (only `Runtime.releaseObjectGroup`), so `helium-cdp-mcp` cannot create groups either.
+
+Fix/practice: the only nixable levers are `initialPrefs.session.restore_on_startup = 1` ("continue where you left off", so groups survive restarts — the live profile leaves it unset, Chromium default = new-tab page) and, for a fresh-profile recipe, a Nix-built unpacked extension loaded with `--load-extension` (the binary does carry that switch) using `chrome.tabs.group`/`chrome.tabGroups`; that is runtime recreation, not state ownership. Never script `Default/Sessions/*` or `Sessions_Encrypted/*`; "Save group" in the browser is the supported persistence path.
