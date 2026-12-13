@@ -181,3 +181,22 @@ The tool matches runs by commit SHA, not "latest run on branch," to avoid pickin
   the exit status per run. Re-running with `${=IDS}` watched all five to
   `success` for the same push.
 
+### 2026-12-13 — a `failure` run with zero jobs has no logs; the cause lives only in the run-page HTML
+
+- Lesson: for runs that never queued a job (held for approval, or finalized when
+  the PR was merged), `ci-monitor view` and `gh run view <id> --log-failed` both
+  return `jobs: []`, `failed_jobs: []` and `log_excerpt: "(could not fetch
+  logs)"` / `log not found`. The jobs API gives `total_count: 0` and the check
+  suite reports `latest_check_runs_count: 0`, so there is no annotation to read
+  over the API either — the "Conclusion meanings" table has no row for this
+  (`ci-monitoring.md:61`, `ci-monitoring.md:93`).
+- Fix: fetch the run page with the CLI token and grep it —
+  `TOKEN=$(gh auth token); curl -s -H "Authorization: Bearer $TOKEN"
+  "https://github.com/<owner>/<repo>/actions/runs/<id>" | grep -oiE
+  "[A-Za-z ]{0,60}approval[A-Za-z .,'-]{0,80}"` — which returned
+  "This workflow run required approval but was not approved before it expired."
+  Treat `jobs: []` plus a duration under ~10s as a startup/approval failure, not
+  a code failure, and read `triggering_actor` on the run (`gh api
+  repos/<o>/<r>/actions/runs/<id> --jq .triggering_actor.login`) before assuming
+  the workflow is broken.
+
