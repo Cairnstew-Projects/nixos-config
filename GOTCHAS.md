@@ -3321,3 +3321,13 @@ Symptom: checking whether the Helium profile seed was active, `readlink -f ~/.lo
 Cause: HM is wired through the NixOS module (`modules/nixos/homeManager/config.nix:34`), so its activation is the *system* unit `home-manager-seanc.service` whose `ExecStart` names the generation (GOTCHAS.md:2199). The `~/.local/state/nix/profiles/home-manager` symlink is left over from standalone `home-manager switch` and is not updated by `nixos-rebuild`.
 
 Fix/practice: get the live generation with `systemctl cat home-manager-seanc.service | grep -o '/nix/store/[a-z0-9]*-home-manager-generation'`, then read its `activate` for the seed/activation store paths you care about (e.g. `/nix/store/…-helium-initial-preferences.json`). For "is the declared value live?", skip the store and diff `nix eval .#nixosConfigurations.<host>.config.home-manager.users.<user>.<option>` against the real file (`jq` it), since that is the value the next activation would apply.
+
+---
+
+**`just gotcha 'a b'` dies with an argparse usage error — the recipe word-splits, so multi-word patterns need `.*` instead of a literal space** (2026-12-13, desktop)
+
+Symptom: following AGENTS.md:30 (~"search GOTCHAS with `just gotcha <regex>`"), `just gotcha 'systemctl cat'` and `just gotcha 'systemctl cat home-manager'` both exited 2 with `gotcha.py: error: unrecognized arguments: cat …` and no results — read as "no such entry", which is exactly when the search matters.
+
+Cause: the recipe is `gotcha *args:` → `@python3 tools/gotcha.py {{ args }}` (`justfile:75`), so `{{ args }}` is substituted unquoted and the shell splits the pattern into separate argv words.
+
+Fix/practice: keep the pattern space-free at the shell level — `just gotcha 'systemctl.*cat'` (regex `.` matches the space) — or call the script directly, `python3 tools/gotcha.py 'systemctl cat'`. A hard argparse exit means "the search never ran", not "no match"; only a normal `no entry matches '…'` line means the entry is absent.
