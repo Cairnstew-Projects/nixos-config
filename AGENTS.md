@@ -859,3 +859,13 @@ style tool/skill/command injection from flake inputs.
   update in the same commit: the host row in `README.md` §Systems, the
   `configurations/nixos/<host>/` block in `STRUCTURE.md`, and the §3.2 tree plus
   §4.2 home-profile table in `AGENTS.md`.
+
+### 2026-12-14 — `just gotcha` also fails 127 on the laptop (python3 missing)
+- Lesson: §Required Reading says to search `GOTCHAS.md` with
+  `just gotcha <regex>` (`AGENTS.md:30`), but the recipe shells out to python3
+  (`justfile:75`) and on the laptop (no python3 on PATH) exits 127; the earlier
+  2026-12-09 RUN LOG entry named only `just lens`. Wrapping it in `2>/dev/null`
+  hides the failure so the search silently looks like "no matches".
+- Fix: on the laptop search with `grep -ni '<pattern>' GOTCHAS.md` (or run the
+  script via `nix-shell -p python3 --run 'python3 tools/gotcha.py <pattern>'`);
+  a 127 exit means the search never ran, not that GOTCHAS has no entry.
