@@ -66,6 +66,18 @@
     }
   ];
 
+  # ── Login screen: SDDM (matches the desktop) ─────────────────────────────
+  # The default greeter is greetd + tuigreet, a text TUI on the TTY — visually
+  # nothing like the hyprlock idle screen. SDDM gives the boot/login screen the
+  # same palette-themed graphical look as the desktop's, and the background
+  # reuses the span wallpaper crop that hyprlock also draws.
+  my.desktop.hyprland.displayManager = {
+    greeter = "sddm";
+    sddm.background = lib.mkIf
+      (config.my.desktop.hyprland.wallpapers.resolvedImages != [ ])
+      (builtins.head config.my.desktop.hyprland.wallpapers.resolvedImages).path;
+  };
+
   # ── Hyprland idle: screen off at 15 min, then suspend ────────────────────
   # dpmsTimeout (900s) comes from the desktop.hyprland profile; auto-suspend is
   # opt-in per host because the profile mkDefaults suspendTimeout to 0 (the
