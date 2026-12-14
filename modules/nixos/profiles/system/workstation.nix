@@ -100,7 +100,18 @@ in
         # (`services.gnome.gnome-keyring`, only enabled by the GNOME desktop
         # profile); without one Helium falls back to its built-in basic store,
         # so the flag is inert but harmless on the Hyprland hosts.
-        flags = lib.mkDefault [ "--password-store=gnome-libsecret" ];
+        flags = lib.mkDefault [
+          "--password-store=gnome-libsecret"
+          # Cloudflare's interactive challenge loads an IPv6-only helper at
+          # `brunhild.challenges.cloudflare.com`. Plusnet is still IPv4-only
+          # here, so the AAAA lookup ends in ERR_ADDRESS_UNREACHABLE and
+          # Turnstile loops "Verify you are human" forever (claude.ai, …).
+          # Resolving it to NXDOMAIN instead is the path Cloudflare documents
+          # as expected for IPv4-only clients. Chromium's rule syntax needs
+          # spaces, but Helium's wrapper pastes `flags` into its exec line
+          # unquoted — keep the backslash escapes.
+          "--host-resolver-rules=MAP\\ brunhild.challenges.cloudflare.com\\ ~NOTFOUND"
+        ];
         # Expose the Chrome DevTools Protocol port so the opencode `helium` MCP
         # can enumerate and drive every live window. Port 0 = ephemeral; the
         # MCP wrapper reads it from <profileDir>/DevToolsActivePort. Any local
