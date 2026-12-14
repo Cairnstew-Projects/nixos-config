@@ -473,3 +473,20 @@ now, never aspirational. Record each applied change in the RUN LOG below.
   Skills table in `README.md` (documentation only, still worth keeping in
   sync). Verify with `nix eval` on `my.programs.opencode.skills.<name>` or by
   checking the rendered `~/.config/opencode/skills/<name>/SKILL.md`.
+
+### 2026-12-14 — `builtins.readFile` installs a skill as ONE file, so companions do not ship
+- Lesson: every skill is wired as `builtins.readFile ./skills/<name>.md`
+  (`modules/home/opencode/config.nix:551`) and renders to a single
+  `~/.config/opencode/skills/<name>/SKILL.md` (the 2026-12-11 entry at
+  `modules/home/opencode/AGENT.md:462`). A skill that needs a file *beside* it —
+  a measurement script it must actually execute — therefore cannot be shipped
+  this way: the script never reaches the skill directory, and the skill degrades
+  into reasoning over numbers it does not have. The option itself accepts a path
+  as well as inline text (`modules/home/opencode/options.nix:784`,
+  `types.attrsOf (either lines (either path str))`), so a multi-file skill has an
+  expressible shape that a rendered single file does not.
+- Fix: keep `builtins.readFile` for prose-only skills; for a skill with
+  companions, ship a directory (`skills/<name>/SKILL.md` + `scripts/…`) and wire
+  the path. Independently of the wiring, have such a skill **fail loudly** when
+  its script is absent rather than silently skipping the step — an unmeasured
+  pass presented as measurement is worse than an honest refusal.
