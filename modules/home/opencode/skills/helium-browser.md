@@ -85,3 +85,18 @@ default for understanding. Use screenshots only when layout/appearance matters.
 - The server is pinned to `chrome-devtools-mcp@1.16.0` in
   `helium-cdp-mcp`; do not float `@latest` — tool names/schemas change between
   versions.
+
+## RUN LOG
+
+### 2026-12-14 — `pageId` is not stable across a session; re-check it before every write
+- Lesson: the table above presents `list_pages` ids as durable ("switch to a
+  page"), but they are positional and shift whenever a tab closes or opens. In
+  this session the ZeroGPT tab was closed between two probe batches; `pageId 10`
+  silently became a signed-in Spotify playlist, and the in-page helper would have
+  typed into whatever tab owned the id at that moment. The failure is silent: the
+  evaluate succeeds against the wrong page.
+- Fix: cheap and mandatory — re-run `list_pages` immediately before any
+  `fill`/`click`/`evaluate_script` that types, submits or navigates, and assert
+  the URL (`location.href`) inside the same call before acting. Never carry a
+  `pageId` across tool calls that a user could have closed a tab between; open a
+  known-blank tab for repeat automation rather than reusing whatever is open.
