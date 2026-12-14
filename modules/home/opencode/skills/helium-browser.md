@@ -101,3 +101,17 @@ default for understanding. Use screenshots only when layout/appearance matters.
   the URL (`location.href`) inside the same call before acting. Never carry a
   `pageId` across tool calls that a user could have closed a tab between; open a
   known-blank tab for repeat automation rather than reusing whatever is open.
+
+### 2026-12-14 — `remoteDebugging.port = 0` is not equivalent to a fixed port: it sets `navigator.webdriver=true`
+- Lesson: the Availability section framed the ephemeral `DevToolsActivePort`
+  port as the default and a fixed port as optional, but on Helium 0.23.1.1 /
+  Chromium 159 `--remote-debugging-port=0` makes `navigator.webdriver=true`
+  (verified on `about:blank` via CDP). Cloudflare Turnstile then reports
+  "Automated Browser Detected" and claude.ai loops on "Verify you are human";
+  fixed port `9222` leaves `navigator.webdriver=false` and passes the challenge.
+  `DevToolsActivePort` is written only for port `0`; the wrapper uses a fixed
+  port directly when nonzero. The earlier brunhild/IPv6
+  `--host-resolver-rules` workaround was a red herring and was removed.
+- Grounded in `modules/home/helium/options.nix:78`,
+  `GOTCHAS.md:3347`, and
+  `modules/nixos/profiles/system/workstation.nix:103`.
