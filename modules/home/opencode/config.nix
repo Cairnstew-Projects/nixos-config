@@ -622,9 +622,9 @@ in
           timeout = 120000;
         };
         # Helium browser automation over CDP. The wrapper (built by the helium
-        # home module) resolves the DevTools port — fixed, or the ephemeral one
-        # in DevToolsActivePort — and execs chrome-devtools-mcp. It exists only
-        # when my.programs.helium.remoteDebugging.enable is on.
+        # home module) uses the fixed DevTools port (default 9222; ephemeral
+        # DevToolsActivePort only when port = 0) and execs chrome-devtools-mcp.
+        # It exists only when my.programs.helium.remoteDebugging.enable is on.
         mcp.helium = lib.mkIf (config.my.programs.helium.remoteDebugging.mcpPackage != null) {
           enabled = true;
           type = "local";

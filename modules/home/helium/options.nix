@@ -75,13 +75,16 @@ in
 
       port = mkOption {
         type = types.port;
-        default = 0;
+        default = 9222;
         description = ''
-          Port for `--remote-debugging-port`. `0` (the default) asks Chromium
-          for an ephemeral port and writes it to
-          `<profileDir>/DevToolsActivePort`, which
-          {option}`remoteDebugging.mcpPackage` reads; set a fixed port only when
-          another tool needs a known endpoint.
+          Port for `--remote-debugging-port`. The default is fixed so the
+          browser is not flagged as automated: `--remote-debugging-port=0`
+          makes Chromium set `navigator.webdriver = true`, which Cloudflare
+          Turnstile detects and turns into a "Verify you are human" loop
+          (observed on Helium 0.23.1.1 / Chromium 159). `0` still asks Chromium
+          for an ephemeral port written to `<profileDir>/DevToolsActivePort`,
+          which {option}`remoteDebugging.mcpPackage` reads, but it should be
+          avoided for a profile used for normal browsing.
         '';
       };
 

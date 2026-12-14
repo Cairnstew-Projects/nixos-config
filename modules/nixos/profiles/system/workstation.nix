@@ -100,23 +100,13 @@ in
         # (`services.gnome.gnome-keyring`, only enabled by the GNOME desktop
         # profile); without one Helium falls back to its built-in basic store,
         # so the flag is inert but harmless on the Hyprland hosts.
-        flags = lib.mkDefault [
-          "--password-store=gnome-libsecret"
-          # Cloudflare's interactive challenge loads an IPv6-only helper at
-          # `brunhild.challenges.cloudflare.com`. Plusnet is still IPv4-only
-          # here, so the AAAA lookup ends in ERR_ADDRESS_UNREACHABLE and
-          # Turnstile loops "Verify you are human" forever (claude.ai, …).
-          # Resolving it to NXDOMAIN instead is the path Cloudflare documents
-          # as expected for IPv4-only clients. Chromium's rule syntax needs
-          # spaces, but Helium's wrapper pastes `flags` into its exec line
-          # unquoted — keep the backslash escapes.
-          "--host-resolver-rules=MAP\\ brunhild.challenges.cloudflare.com\\ ~NOTFOUND"
-        ];
+        flags = lib.mkDefault [ "--password-store=gnome-libsecret" ];
         # Expose the Chrome DevTools Protocol port so the opencode `helium` MCP
-        # can enumerate and drive every live window. Port 0 = ephemeral; the
-        # MCP wrapper reads it from <profileDir>/DevToolsActivePort. Any local
-        # process can control the browser while this is on, and the flag only
-        # takes effect on the next Helium start.
+        # can enumerate and drive every live window. The default fixed port is
+        # 9222 (modules/home/helium/options.nix): `--remote-debugging-port=0`
+        # sets navigator.webdriver=true and breaks Cloudflare challenges. Any
+        # local process can control the browser while this is on, and the flag
+        # only takes effect on the next Helium start.
         remoteDebugging.enable = lib.mkDefault true;
         # Manual UI choices from the live desktop profile. The profile seed
         # writes them on a fresh profile; `applyToExistingProfile` re-asserts

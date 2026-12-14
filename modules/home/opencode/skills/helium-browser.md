@@ -14,9 +14,10 @@ The `helium` MCP server is registered only when
 `my.programs.helium.remoteDebugging.enable = true` (the workstation profile sets
 it). It needs Helium to have been **started with the CDP flag**: the flag is
 baked into the wrapper, so restart Helium after enabling it. The server wrapper
-(`helium-cdp-mcp`) resolves the ephemeral port from
-`~/.config/net.imput.helium/DevToolsActivePort`; a fixed
-`remoteDebugging.port` also works.
+(`helium-cdp-mcp`) uses the fixed `remoteDebugging.port` (default `9222`); if
+`port = 0` it falls back to the ephemeral port in
+`~/.config/net.imput.helium/DevToolsActivePort` — avoid `0` for normal browsing
+because it sets `navigator.webdriver=true` and breaks Cloudflare challenges.
 
 If the tools are missing, the browser is either running from before the flag was
 enabled or `my.programs.helium.remoteDebugging.enable` is off. Restart Helium and
@@ -64,7 +65,7 @@ default for understanding. Use screenshots only when layout/appearance matters.
 - There is no MCP tool for OS-window creation, bounds or focus. For a genuine
   new window use either:
   - `Target.createTarget {newWindow: true}` over CDP on the same port
-    (`DevToolsActivePort`), or
+    (the fixed `remoteDebugging.port`, default `9222`), or
   - launch `helium --new-window <url>` through the Nix wrapper (no target for
     headless probes — the wrapper injects a stray argv entry, see GOTCHAS).
 - Window geometry (move/resize/focus) is CDP-only:
