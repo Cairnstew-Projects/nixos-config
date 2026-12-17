@@ -155,11 +155,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797367488,
-        "narHash": "sha256-G1cTcfsjW9KPPQnRL/KCXfc5WGI/lMdfG7wqFpyBX2k=",
+        "lastModified": 1797525054,
+        "narHash": "sha256-xpGnbZqcJpIVKeA4R+fB9guyKpPX7wMelK+dXuAaMNg=",
         "owner": "Cairnstew-Projects",
         "repo": "Cairnstew-Projects.github.io",
-        "rev": "657a30e3f6b6e20b71a9f358276fafaf82e30d36",
+        "rev": "de1a50c8c7c85e46b9084055ae79435a65b0c7eb",
         "type": "github"
       },
       "original": {
