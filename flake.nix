@@ -198,10 +198,10 @@
 
     # ── CV / portfolio site (content-driven Zola site + thin MCP server) ──────
     # GitHub repo pushed at the Tier 1 gate (2026-08-29); Pages deployed from
-    # its deploy.yml (user page: https://Cairnstew.github.io). The CV repo
+    # its deploy.yml (org page: https://Cairnstew-Projects.github.io). The CV repo
     # carries its own flake.lock pinning the same nixpkgs rev as this flake.
     cv = {
-      url = "github:Cairnstew/Cairnstew.github.io";
+      url = "github:Cairnstew-Projects/Cairnstew-Projects.github.io";
     };
 
     # Project Zomboid dedicated servers — NixOS module (services.project-zomboid-servers.*)

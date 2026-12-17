@@ -155,16 +155,16 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1788129397,
-        "narHash": "sha256-lnIsWd73MjTrshPe5HxJG47wxSInU8BRBBUCy9Ymyxg=",
-        "owner": "Cairnstew",
-        "repo": "Cairnstew.github.io",
-        "rev": "24376039ba3e796623c6843d32f8936d06c9bbe1",
+        "lastModified": 1797367488,
+        "narHash": "sha256-G1cTcfsjW9KPPQnRL/KCXfc5WGI/lMdfG7wqFpyBX2k=",
+        "owner": "Cairnstew-Projects",
+        "repo": "Cairnstew-Projects.github.io",
+        "rev": "657a30e3f6b6e20b71a9f358276fafaf82e30d36",
         "type": "github"
       },
       "original": {
-        "owner": "Cairnstew",
-        "repo": "Cairnstew.github.io",
+        "owner": "Cairnstew-Projects",
+        "repo": "Cairnstew-Projects.github.io",
         "type": "github"
       }
     },
