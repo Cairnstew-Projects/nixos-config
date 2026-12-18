@@ -3357,3 +3357,13 @@ Symptom: after every reboot the laptop joins `PLUSNET-S6CKMS` only after the use
 Cause: the profile was saved with an agent-owned secret, and the Hyprland profile has no `gnome-keyring` and `nm-applet` only starts with the user session; at boot no secret agent exists, so NetworkManager cannot get the PSK. A keyring would not help either because it is also locked/unavailable before login — system-initiated auto-connect requires a system-owned secret in the root-only keyfile (`psk-flags=0`).
 
 Fix: store the PSK system-owned, once — `sudo nmcli connection modify PLUSNET-S6CKMS wifi-sec.psk '<password>'` (verify with `sudo nmcli -s -f 802-11-wireless-security.psk-flags connection show PLUSNET-S6CKMS` showing `0 (system-owned)`), then reboot. `ensureProfiles` does not manage this id, so the `/etc/NetworkManager/system-connections` keyfile change persists across NixOS rebuilds. For a declarative version, follow the eduroam keyfile-injection pattern (`modules/nixos/eduroam/config.nix`) with the PSK in agenix.
+
+---
+
+**nixpkgs `spotify` runs on Wayland (and probes the missing secret service) on Hyprland hosts — `NIXOS_OZONE_WL=1` makes its wrapper `unset DISPLAY`** (2026-12-18, desktop)
+
+Symptom: the Spotify desktop client launches on Wayland with a dead login / keyring prompts even though no `gnome-keyring` or other secret service runs under the Hyprland profile.
+
+Cause: `modules/nixos/hyprland/core/config.nix:220` exports `NIXOS_OZONE_WL=1` session-wide, and the nixpkgs `spotify` wrapper ends with `if [[ "${NIXOS_OZONE_WL:-default}" == "1" ]]; then unset DISPLAY; fi` before exec'ing `.spotify-wrapped`. With `DISPLAY` gone Chromium/CEF picks Wayland, and its default password store probes the freedesktop secret service, which Hyprland has none of.
+
+Fix: `modules/home/spotify/config.nix` now wraps the desktop client (`symlinkJoin`, shadowing `bin/spotify`, same pattern as `modules/home/minecraft/config.nix`) and passes `--ozone-platform=x11 --password-store=basic`, exporting `NIXOS_OZONE_WL=0` so the inner wrapper keeps `DISPLAY`. Exposed as `my.programs.spotify.wayland.enable` (default false → XWayland) and `my.programs.spotify.passwordStore` (default `"basic"` → credentials in Spotify's local prefs, no secret service).
