@@ -15,6 +15,31 @@ in
       description = "The Spotify package to use.";
     };
 
+    wayland = {
+      enable = lib.mkEnableOption "running Spotify natively on Wayland (Ozone)";
+
+      # Off by default: the Hyprland module sets NIXOS_OZONE_WL=1 globally,
+      # which makes the nixpkgs Spotify wrapper unset DISPLAY and force
+      # Wayland. The XWayland path is the stable default here.
+    };
+
+    passwordStore = lib.mkOption {
+      type = types.enum [
+        "basic"
+        "detect"
+        "gnome-libsecret"
+        "kwallet"
+        "kwallet5"
+        "kwallet6"
+      ];
+      default = "basic";
+      description = ''
+        Chromium/CEF `--password-store` backend for Spotify's saved
+        credentials. `basic` keeps them in Spotify's local prefs instead of
+        talking to a freedesktop secret service (none runs under Hyprland).
+      '';
+    };
+
     tui = {
       enable = lib.mkEnableOption "spotatui TUI client";
 

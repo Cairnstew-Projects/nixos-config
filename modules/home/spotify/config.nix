@@ -3,8 +3,31 @@
 let
   cfg = config.my.programs.spotify;
   isTui = cfg.tui.enable;
-  resolvedPackage = if isTui then cfg.tui.package else cfg.package;
   yamlFormat = pkgs.formats.yaml { };
+
+  # The nixpkgs spotify wrapper unsets DISPLAY when NIXOS_OZONE_WL=1 (set
+  # globally by modules/nixos/hyprland/core/config.nix), forcing Wayland.
+  # Shadow bin/spotify with a wrapper that clears that flag for the XWayland
+  # default and pins the Chromium password store; symlinkJoin keeps the
+  # package's .desktop entry and icons.
+  desktopFlags =
+    lib.optional (!cfg.wayland.enable) "--ozone-platform=x11"
+    ++ [ "--password-store=${cfg.passwordStore}" ];
+
+  spotifyWrapper = pkgs.writeShellScriptBin "spotify" ''
+    ${lib.optionalString (!cfg.wayland.enable) ''
+      # Let the package wrapper keep DISPLAY so Chromium picks its X11 backend.
+      export NIXOS_OZONE_WL=0
+    ''}
+    exec ${cfg.package}/bin/spotify ${lib.escapeShellArgs desktopFlags} "$@"
+  '';
+
+  desktopPackage = pkgs.symlinkJoin {
+    name = "spotify-wrapped";
+    paths = [ spotifyWrapper cfg.package ];
+  };
+
+  resolvedPackage = if isTui then cfg.tui.package else desktopPackage;
 
   # Now-playing waybar widget script
   nowPlayingScript = pkgs.writeShellApplication {

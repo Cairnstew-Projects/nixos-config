@@ -7,6 +7,8 @@
     "my.programs.spotify"
     "my.programs.spotify.theme"
     "my.programs.spotify.tui"
+    "my.programs.spotify.wayland"
+    "my.programs.spotify.passwordStore"
     "my.programs.spotify.player"
     "my.programs.spotify.player.upvote"
   ];
