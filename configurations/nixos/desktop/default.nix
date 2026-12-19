@@ -466,6 +466,10 @@
           VK_LAYER_DISABLE = "Fossilize";
         };
       };
+      path-of-exile-2 = {
+        appId = "2694490";
+        name = "Path of Exile 2";
+      };
     };
   };
 
@@ -1463,6 +1467,12 @@
       # Balatro multiplayer (base enabled via gaming profile; opt-in to multiplayer here)
       balatro.enable = true;
       balatro.multiplayer.enable = true;
+
+      # PoE2 Filter tray app — Adaptive Filtering tails the game's Client.txt
+      # (Steam library on /mnt/media) and writes one level/class-adapted
+      # .filter into the Proton filter folder for appId 2694490. Only the
+      # desktop has the game installed, so it is enabled per-host here.
+      poe2Filter.enable = true;
 
       # Prism Launcher data (instances, libraries, assets) on the external media
       # drive to keep the system SSD free.
