@@ -17,15 +17,15 @@ Its own settings/cache live in `~/.config/poe2-filter-updater/`.
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `my.programs.poe2Filter.enable` | `false` | Install the app, launcher entry, and (optionally) autostart |
+| `my.programs.poe2Filter.enable` | `false` | Install the app, launcher entry, and Hyprland session service |
 | `my.programs.poe2Filter.package` | `self.packages.<system>.poe2-filter` | Package to install |
-| `my.programs.poe2Filter.autostart` | `true` | Start `poe2-filter --background` on graphical login |
+| `my.programs.poe2Filter.startWithHyprland` | `true` | Run `poe2-filter --background` via `hyprland-session.target` |
 
 ## Usage Example
 
 ```nix
 my.homeManager.extraConfig.my.programs.poe2Filter = {
-  enable = true;   # autostart defaults to true
+  enable = true;   # startWithHyprland defaults to true
 };
 ```
 
@@ -34,19 +34,27 @@ my.homeManager.extraConfig.my.programs.poe2Filter = {
 | Command | Description |
 |---------|-------------|
 | `poe2-filter` | Open the tray app window (filters, Adaptive Filtering panel) |
-| `poe2-filter --background` | Start the background checker without a window |
+| `poe2-filter --background` | Run the background checker (what the unit runs) |
+| `systemctl --user status poe2-filter.service` | Unit state / logs |
+| `journalctl --user -u poe2-filter.service -f` | Follow the checker's output |
 
 ## Notes
 
 - x86_64-linux only (AppImage). L0 assertion rejects enabling it elsewhere.
+- **Startup is tied to the Hyprland session**, not XDG autostart: greetd starts
+  Hyprland directly and only `hyprland-session.target` is started (by
+  `core/config.nix`, which imports `WAYLAND_DISPLAY` into the user manager
+  first), so `~/.config/autostart` entries are never processed on this desktop.
+  `services.nix` declares `poe2-filter.service` with
+  `wantedBy`/`partOf = [ "hyprland-session.target" ]` and
+  `restartTriggers = [ cfg.package ]` (same shape as hypridle/waybar/pyprland).
+- The app's own "Start when my computer starts" default is `true` and writes an
+  autostart entry pointing at the extracted AppDir binary in `/nix/store`, which
+  cannot run without the FHS wrapper. The activation script seeds
+  `settings.json` with `start_at_login: false` when the file does not exist yet;
+  keep that switch off in the app.
 - The upstream self-updater cannot replace a Nix-store copy; it only notifies.
   Update by bumping `version` + `hash` in `packages/poe2-filter/default.nix`.
-- Leave the app's own "Start at login" toggle off — Home Manager writes
-  `~/.config/autostart/PoE2 Filter.desktop` (the same file auto-launch uses, so
-  the app reports it as enabled) with the clean `bin/poe2-filter` path. The
-  app's own entry would point into the extracted AppDir in `/nix/store`.
-- If `autostart = false` the app still defaults `start_at_login` to true on its
-  first run and will write its own entry; turn it off in the app's settings.
 - The Adaptive engine is proprietary (upstream `src-tauri/adaptive/LICENSE`);
   the AppImage is unfree/binary-native-code. Cloud sync/PoE sign-in is optional
   and not required for Adaptive Filtering.

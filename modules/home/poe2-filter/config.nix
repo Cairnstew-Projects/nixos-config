@@ -2,6 +2,7 @@
 
 let
   cfg = config.my.programs.poe2Filter;
+  settingsDir = "${config.xdg.configHome}/poe2-filter-updater";
 in
 {
   config = lib.mkIf cfg.enable {
@@ -18,24 +19,19 @@ in
       settings.StartupWMClass = "poe2-filter";
     };
 
-    # The app is a background tray process: Adaptive Filtering tails the
-    # game's Client.txt and rewrites the .filter file in the filter folder as
-    # level/area/class change. `--background` starts it without a window.
-    #
-    # File name matches what tauri-plugin-autostart uses on Linux (app_name
-    # "PoE2 Filter"), so on first launch the app finds the entry already
-    # enabled and does not rewrite it — its own version would point at the
-    # extracted AppDir inside /nix/store, which GC can remove.
-    home.file.".config/autostart/PoE2 Filter.desktop" = lib.mkIf cfg.autostart {
-      text = ''
-        [Desktop Entry]
-        Type=Application
-        Name=PoE2 Filter
-        Exec=${cfg.package}/bin/poe2-filter --background
-        StartupNotify=false
-        Terminal=false
-        X-GNOME-Autostart-enabled=true
-      '';
-    };
+    # The app defaults `start_at_login` to true and, on every start, writes its
+    # own ~/.config/autostart/PoE2 Filter.desktop pointing at the extracted
+    # AppDir binary inside /nix/store — which fails without the FHS wrapper.
+    # Seed the settings file once with it off so the app removes/never writes
+    # that entry; Hyprland session startup is owned by services.nix instead.
+    home.activation.poe2FilterSeedSettings = lib.mkIf cfg.startWithHyprland (
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        settings="${settingsDir}/settings.json"
+        if [ ! -e "$settings" ]; then
+          mkdir -p "${settingsDir}"
+          printf '{"start_at_login":false}\n' > "$settings"
+        fi
+      ''
+    );
   };
 }

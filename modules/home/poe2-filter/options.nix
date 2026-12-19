@@ -15,15 +15,16 @@ in
       description = "PoE2 Filter package (the wrapped Tauri AppImage from packages/poe2-filter).";
     };
 
-    autostart = mkOption {
+    startWithHyprland = mkOption {
       type = types.bool;
       default = true;
       description = ''
-        Start the tray app in the background (<literal>--background</literal>) on
-        graphical login, so it keeps the active filter updated and Adaptive
-        Filtering follows the game log without opening the window first. Leave
-        the in-app "Start at login" toggle off: Home Manager owns the autostart
-        entry.
+        Run the tray app in the background (<literal>--background</literal>) as a
+        systemd user service bound to <literal>hyprland-session.target</literal>
+        (<literal>poe2-filter.service</literal>), so it keeps the active filter
+        updated and Adaptive Filtering follows the game log whenever the Hyprland
+        session is up. Nothing is written to <literal>~/.config/autostart</literal>;
+        leave the app's own "Start when my computer starts" switch off.
       '';
     };
   };
