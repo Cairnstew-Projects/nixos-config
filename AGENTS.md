@@ -869,3 +869,20 @@ style tool/skill/command injection from flake inputs.
 - Fix: on the laptop search with `grep -ni '<pattern>' GOTCHAS.md` (or run the
   script via `nix-shell -p python3 --run 'python3 tools/gotcha.py <pattern>'`);
   a 127 exit means the search never ran, not that GOTCHAS has no entry.
+
+### 2026-12-20 — Nix indented strings: JS/shell `''` empty strings break the enclosing `''` string and make `nixpkgs-fmt` mangle the file
+- Lesson: while adding inline JS to `modules/nixos/proxy/dashboard.nix`
+  (`dashboard.nix:237`, a Nix `''` indented string), JS empty strings written as
+  `''` (`return '';`, `cards.join('')`, `(meta ? … : '')`) are Nix escape
+  sequences inside an indented string, not two JS quotes — the string was cut
+  short, and `nixpkgs-fmt` then "reformatted" unrelated regions (dedenting
+  existing JS/HTML and mangling untouched `let` bindings). The committed file was
+  fmt-clean before the edit, so this was our escape mistake, not formatter
+  damage.
+- Fix: inside Nix `''` strings write JS/shell empty strings as `""` (and use
+  `''${` for a literal shell `${`, `'''` for a literal `''`). After touching a
+  Nix file that embeds HTML/JS/shell in an indented string, run
+  `nixpkgs-fmt --check <file>` and inspect `git diff` — if unrelated regions were
+  reformatted, restore from HEAD, fix the offending `''`/`${` sequences, and
+  reapply your edit.
+
