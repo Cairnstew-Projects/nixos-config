@@ -1253,6 +1253,13 @@
     };
   };
 
+  # ── Power telemetry ─────────────────────────────────────────────────────
+  # CPU RAPL package/core watts + amdgpu hwmon power (GPU card) + any other
+  # hwmon power sensors; written to /run/power/power.json and merged into the
+  # dashboard's metrics.json as `power`. The udev rule also unblocks
+  # node-exporter's rapl collector for Prometheus/Grafana.
+  my.system.power.enable = true;
+
   # Self-healing tailnet data plane: restart tailscaled when an online peer stops
   # answering through-tunnel pings (the documented "data-plane wedge" — local
   # interface/MTU/self-ping all look fine while every TCP connection times out).

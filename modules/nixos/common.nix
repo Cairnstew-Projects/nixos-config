@@ -32,6 +32,7 @@ in
     # ── Hardware ───────────────────────────────────────────────────────────
     ./audio
     ./battery
+    ./power
     ./bluetooth.nix
     ./graphics
 

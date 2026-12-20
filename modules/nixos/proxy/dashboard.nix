@@ -95,6 +95,11 @@ let
           <div class="oc-empty">Loading…</div>
         </div>
 
+        <h2 class="section-title">Power</h2>
+        <div class="metrics-grid" id="power-cards">
+          <div class="oc-empty">Loading…</div>
+        </div>
+
         <script>
         function fmtBytes(b) {
           if (b < 1024) return b.toFixed(0) + 'B';
@@ -229,8 +234,93 @@ let
           });
         }
 
+        // Power section: renders the `power` snapshot produced by my.system.power
+        // (CPU RAPL, hwmon/GPU sensors, battery). Cards are rebuilt on each poll
+        // since the set of sensors/domains varies per host.
+        function escHtml(s) {
+          return String(s).replace(/[&<>"']/g, function (ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+          });
+        }
+        function fmtW(w) {
+          if (w == null) return "n/a";
+          var n = Number(w);
+          if (isNaN(n)) return "n/a";
+          return (n >= 100 ? n.toFixed(0) : n.toFixed(1)) + " W";
+        }
+        function fmtEnergyJ(j) {
+          if (j == null) return "";
+          var n = Number(j);
+          if (isNaN(n)) return "";
+          if (n >= 1000000) return (n / 1000000).toFixed(2) + " MJ";
+          if (n >= 1000) return (n / 1000).toFixed(1) + " kJ";
+          return n.toFixed(0) + " J";
+        }
+        function powerCard(title, value, meta) {
+          return '<div class="metric-card">' +
+            '<div class="metric-label">' + escHtml(title) + '</div>' +
+            '<div class="metric-value">' + escHtml(value) + '</div>' +
+            (meta ? '<div style="font-size:0.75rem;color:${c.subtle};margin-top:0.4rem">' + meta + '</div>' : "") +
+            '</div>';
+        }
+        function updatePower(d) {
+          var box = document.getElementById('power-cards');
+          if (!box) return;
+          var p = d.power;
+          if (!p) {
+            box.innerHTML = '<div class="oc-empty">No power telemetry</div>';
+            return;
+          }
+          var cards = [];
+          var rapl = p.rapl || [];
+          if (p.cpuWatts != null) {
+            var cpuMeta = rapl.map(function (r) {
+              var s = r.name + " " + fmtW(r.watts);
+              if (r.kind === "package" && r.energyJoules != null) {
+                s += " (" + fmtEnergyJ(r.energyJoules) + " since boot)";
+              }
+              return escHtml(s);
+            }).join(' · ');
+            cards.push(powerCard('CPU package (RAPL)', fmtW(p.cpuWatts), cpuMeta));
+          }
+          var hw = p.hwmon || [];
+          var gpuSensors = hw.filter(function (s) { return s.kind === "gpu"; });
+          if (p.gpuWatts != null) {
+            var gpuMeta = gpuSensors.map(function (s) {
+              var s2 = s.chip + ": " + fmtW(s.watts);
+              if (s.capWatts != null) s2 += " / " + fmtW(s.capWatts) + " cap";
+              if (s.label) s2 += " (" + s.label + ")";
+              return escHtml(s2);
+            }).join(' · ');
+            cards.push(powerCard('GPU', fmtW(p.gpuWatts), gpuMeta));
+          }
+          if (p.estimatedTotalWatts != null) {
+            cards.push(powerCard('Estimated total', fmtW(p.estimatedTotalWatts), 'CPU + GPU only — no PSU/board sensor'));
+          }
+          hw.filter(function (s) { return s.kind !== "gpu"; }).forEach(function (s) {
+            var smeta = s.capWatts != null ? "cap " + fmtW(s.capWatts) : "";
+            if (s.label) smeta = (smeta ? smeta + ' · ' : "") + s.label;
+            cards.push(powerCard(s.chip + " " + s.sensor, fmtW(s.watts), escHtml(smeta)));
+          });
+          (p.batteries || []).forEach(function (b) {
+            var bits = [];
+            if (b.status) bits.push(b.status);
+            if (b.capacityPercent != null) bits.push(b.capacityPercent + "%");
+            if (b.energyNowWh != null && b.energyFullWh != null) {
+              bits.push(Number(b.energyNowWh).toFixed(1) + " / " + Number(b.energyFullWh).toFixed(1) + " Wh");
+            }
+            cards.push(powerCard('Battery ' + b.name, fmtW(b.powerW), escHtml(bits.join(' · '))));
+          });
+          if (!cards.length) {
+            box.innerHTML = '<div class="oc-empty">No power sensors detected</div>';
+            return;
+          }
+          box.innerHTML = cards.join("");
+        }
+
         onMetrics(updateSystem);
         onMetrics(function (d) { updateGpus(d.gpus); });
+        onMetrics(updatePower);
         metricsPoll();
         setInterval(metricsPoll, 10000);
         </script>

@@ -239,6 +239,16 @@ let
         && mv /run/metrics/metrics.json.tmp /run/metrics/metrics.json
     fi
     ''}
+    # Fold the power telemetry snapshot (my.system.power, /run/power/power.json)
+    # into the payload as `power`. Best-effort: the module may be disabled or
+    # the file not yet written, and a stale snapshot must not break metrics.
+    power_file=${lib.escapeShellArg (config.my.system.power.metricsFile or "/run/power/power.json")}
+    if [ -s "$power_file" ] && ${jqBin} -e . "$power_file" >/dev/null 2>&1; then
+      ${jqBin} -s '.[0] + { power: .[1] }' \
+        /run/metrics/metrics.json "$power_file" \
+        > /run/metrics/metrics.json.tmp \
+        && mv /run/metrics/metrics.json.tmp /run/metrics/metrics.json
+    fi
   '';
 in
 {
