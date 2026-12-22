@@ -54,12 +54,21 @@ in
         message = "my.programs.helium.theme.palette.background must be a 6-digit hex colour; the new-tab wallpaper generator expects one.";
       }
       {
-        assertion = !cfg.theme.enable || lib.isDerivation cfg.theme.backgroundImage;
-        message = "my.programs.helium.theme.enable: the new-tab wallpaper derivation was not generated.";
+        assertion = !cfg.theme.enable || lib.isDerivation cfg.theme.syncPackage;
+        message = "my.programs.helium.theme.enable: the theme sync script derivation was not generated.";
       }
       {
         assertion = !cfg.theme.enable || (config.home.activation ? seedHeliumBackground);
         message = "my.programs.helium.theme.enable: the new-tab wallpaper activation script was not registered.";
+      }
+      {
+        assertion =
+          !cfg.theme.enable
+          || !(config.my.programs.caelestia.enable && config.my.programs.caelestia.theme.enable)
+          || lib.any
+            (hook: lib.hasInfix "helium-theme-sync" hook)
+            config.my.programs.caelestia.theme.postHooks;
+        message = "my.programs.helium.theme.enable + Caelestia: the helium-theme-sync post-hook was not registered, so wallpaper/scheme changes would not refresh Helium.";
       }
       {
         assertion = lib.all (s: s.title != "" && s.url != "") cfg.newTabShortcuts;

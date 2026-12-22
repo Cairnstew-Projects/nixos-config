@@ -11,6 +11,22 @@ path under `$XDG_CONFIG_HOME`), so policy configuration has to be a NixOS
 module. `/etc/chromium` is Chromium's own compiled-in policy directory, so
 these files also apply to any other Chromium-family browser on the host.
 
+## Dynamic browser chrome theme (Caelestia integration)
+
+Helium’s toolbar/tab chrome follows Chromium’s `BrowserThemeColor` and
+`BrowserColorScheme` managed policies. `modules/nixos/helium/theme.nix` installs
+`helium-caelestia-policy`, a root helper that validates
+`<rrggbb> <dark|light>` and atomically writes
+`/etc/chromium/policies/managed/caelestia.json`, plus a NOPASSWD sudoers rule
+for the desktop user that allows **only** that helper.
+
+The home-side `helium-theme-sync` script (`modules/home/helium/theme.nix`)
+reads Caelestia’s live `scheme.json` and invokes the helper on every activation
+and Caelestia `postHooks` run. On hosts where Stylix’s Chromium target is also
+enabled, Stylix writes `extra.json` with a static `BrowserThemeColor`;
+`modules/nixos/stylix/config.nix` disables that target on workstation hosts so
+the two managed policy files do not conflict.
+
 ## Options
 
 | Option | Default | Description |

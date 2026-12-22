@@ -27,8 +27,8 @@ Two modules, by necessity:
 | `my.programs.helium.newTabShortcuts` | `[]` | New-tab shortcuts seeded into a fresh profile |
 | `my.programs.helium.remoteDebugging.enable` | `false` | Add the Chrome DevTools Protocol port (automation / MCP / DevTools attach) |
 | `my.programs.helium.remoteDebugging.port` | `9222` | Fixed CDP port; `0` = ephemeral (sets `navigator.webdriver=true` — breaks Cloudflare challenges) |
-| `my.programs.helium.theme.enable` | `true` | Generate the new-tab wallpaper from the system palette |
-| `my.programs.helium.theme.overrides` | `{}` | Per-app colour overrides (roles/slots) for the wallpaper |
+| `my.programs.helium.theme.enable` | `true` | Sync the new-tab background and browser chrome theme from Caelestia (fallback: system palette) |
+| `my.programs.helium.theme.overrides` | `{}` | Per-app colour overrides (roles/slots) for the fallback palette |
 | `my.programs.helium.widevine.enable` | `false` | Link the Widevine CDM into the profile for DRM playback (Spotify Web, Netflix) |
 | `my.programs.helium.widevine.package` | `pkgs.widevine-cdm` | CDM package (unfree) |
 
@@ -145,14 +145,28 @@ Do not judge support from a headless or `file://` probe: Helium and nixpkgs
 Chromium both report `NotSupportedError` there even when headful playback works.
 See GOTCHAS.md.
 
-## New-tab background and shortcuts
+## New-tab background, browser chrome theme and shortcuts
 
-`theme.nix` generates the new-tab wallpaper from the system theme: it writes a
-solid 2x2 PNG in the resolved palette's `background` role to
-`<profileDir>/Default/background.jpg` on **every** activation, and seeds
-`ntp.custom_background_local_to_device = true` into a fresh profile. Switching
-`my.theming.scheme` (or setting `my.programs.helium.theme.overrides`) therefore
-restyles the new-tab page; there is no image to maintain in the repo.
+`theme.nix` keeps both Helium theming surfaces in sync from Caelestia’s live
+`~/.local/state/caelestia/scheme.json` (falling back to the resolved palette’s
+`background` role and `my.theming.polarity` when Caelestia is disabled or has
+not written a scheme yet):
+
+- `<profileDir>/Default/background.jpg` — a solid 2x2 PNG in the scheme’s
+  `background` colour (written on every activation and after every Caelestia
+  scheme/wallpaper apply).
+- `/etc/chromium/policies/managed/caelestia.json` —
+  `BrowserThemeColor` from the scheme’s `surface` colour and
+  `BrowserColorScheme` from its `mode` (`dark`/`light`), written through the
+  narrow root helper `helium-caelestia-policy` in `modules/nixos/helium`
+  (a NOPASSWD sudoers rule lets the desktop user invoke only that helper).
+
+On Caelestia hosts the sync script is registered in
+`my.programs.caelestia.theme.postHooks`, so the shell’s wallpaper/scheme picker
+updates Helium immediately. Activation runs the same script once, so a rebuild
+also picks up the current scheme. Switching `my.theming.scheme` or setting
+`my.programs.helium.theme.overrides` restyles both surfaces; there is no image
+or colour to maintain in the repo.
 
 The new-tab page paints its own opaque theme colour behind the image, so the
 wallpaper cannot be transparent to the desktop — matching it to the palette
@@ -160,10 +174,11 @@ wallpaper cannot be transparent to the desktop — matching it to the palette
 the desktop to show through, use a compositor opacity rule on the whole Helium
 window instead.
 
-The generated PNG is a read-only internal option
-(`my.programs.helium.theme.backgroundImage`) and is content-sniffed, so the
+The sync derivation is a read-only internal option
+(`my.programs.helium.theme.syncPackage`). The PNG is content-sniffed, so the
 `.jpg` name does not force JPEG. Set `theme.enable = false` to leave the
-wallpaper to the user (Customize Chrome then owns it again).
+wallpaper to the user (Customize Chrome then owns it again) and skip the
+policy post-hook.
 
 `newTabShortcuts` seeds `custom_links.list` together with
 `ntp.custom_links_visible` and `ntp.shortcuts_auto_removal_disabled` into a fresh

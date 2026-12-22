@@ -54,6 +54,13 @@ in
       # but that's deprecated — "adwaita" is the replacement.
       targets.gnome.enable = config.my.desktop.gnome.enable or false;
 
+      # Workstation hosts install Helium, whose theme module owns the
+      # Chromium-family BrowserThemeColor policy (static palette fallback,
+      # dynamically updated from Caelestia's scheme). Stylix's chromium target
+      # writes the same policy to extra.json, so leave it off there to avoid
+      # conflicting managed-policy files.
+      targets.chromium.enable = lib.mkDefault (!(config.my.profiles.workstation.enable or false));
+
       # On GNOME desktops stylix auto-selects stylix.targets.qt.platform = "gnome",
       # whose qt.platformTheme.name is now deprecated in nixpkgs ("use adwaita
       # instead" — but the NixOS enum only accepts gnome/gtk2/kde/lxqt/qt5ct).
