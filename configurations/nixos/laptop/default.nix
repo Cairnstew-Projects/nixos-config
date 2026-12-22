@@ -93,10 +93,9 @@
   my.desktop.hyprland.wallpapers.span = {
     enable = true;
     fit = "cover";
-    source = pkgs.fetchurl {
-      url = "https://i.redd.it/m9r2tbm6cc6i1.png";
-      hash = "sha256-nvdTKwcU+EXu1HSc/hvfWD2ILN2mmtTZhs6GHlGiDvY=";
-    };
+    # Checked in under wallpapers.wallpaperDir (originally
+    # https://i.redd.it/m9r2tbm6cc6i1.png).
+    source = config.my.desktop.hyprland.wallpapers.wallpaperDir + "/reddit-m9r2tbm6cc6i1.png";
   };
 
   # ── Home Profiles ──────────────────────────────────────────────────────

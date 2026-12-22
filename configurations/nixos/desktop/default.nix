@@ -274,22 +274,20 @@
     wallpapers = {
       span = {
         enable = true;
-        # 7680x4320 "Horrific Darkness" (backiee 191596), split into per-output
-        # PNG crops by `wallpapers.span` (canvas is 4960x1920 for this layout).
-        # backiee serves the original to curl; no special UA/Referer needed.
-        source = pkgs.fetchurl {
-          url = "https://backiee.com/static/wallpapers/7680x4320/191596.jpg";
-          hash = "sha256-KOcfNBTuKUg2RKGRpMKe+FG2EY7noyHAEQyIBHeEgGY=";
-        };
+        # 4441x2498 painting "Skovsø med åkander" (wallhaven lyr7gy), split into
+        # per-output PNG crops by `wallpapers.span` (canvas is 4960x1920 for
+        # this layout). Checked in under wallpapers.wallpaperDir (originally
+        # https://w.wallhaven.cc/full/ly/wallhaven-lyr7gy.jpg).
+        source = config.my.desktop.hyprland.wallpapers.wallpaperDir + "/wallhaven-lyr7gy.jpg";
         fit = "cover";
       };
 
       images =
         let
-          shinyColors = pkgs.fetchurl {
-            url = "https://raw.githubusercontent.com/AlexandrosLiaskos/Awesome_Wallpapers/main/images/shiny-colors.png";
-            sha256 = "07ihb3352vfp5kw5f0rls9bzwxr6mrgflqh52mygh8bjck2hj3y3";
-          };
+          wallpaperDir = config.my.desktop.hyprland.wallpapers.wallpaperDir;
+          # Checked in under wallpapers.wallpaperDir (originally
+          # github.com/AlexandrosLiaskos/Awesome_Wallpapers).
+          shinyColors = wallpaperDir + "/shiny-colors.png";
           shinyColorsFlipped = pkgs.runCommandLocal "shiny-colors-flipped.png"
             {
               nativeBuildInputs = [ pkgs.imagemagick ];
@@ -304,10 +302,7 @@
           }
           {
             output = "DP-1";
-            path = pkgs.fetchurl {
-              url = "https://raw.githubusercontent.com/AlexandrosLiaskos/Awesome_Wallpapers/main/images/lake.jpg";
-              sha256 = "0ab3hjvg752phd963bc5r76fmpkfxdx7p75bmgcqm0kikh0wy64h";
-            };
+            path = wallpaperDir + "/lake.jpg";
           }
           {
             output = "DP-2";
