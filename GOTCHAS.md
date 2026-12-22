@@ -3360,6 +3360,12 @@ Fix: store the PSK system-owned, once — `sudo nmcli connection modify PLUSNET-
 
 ---
 
+**`agenix-manager new --stdin` aborts with `Error writing secrets.nix: Permission denied: '/etc/agenix/secrets.nix'` when run as the normal user — `_save_and_sync()` writes `/etc/agenix/` before encrypting** (2026-12-22, desktop)
+
+Symptom: creating `soloist-api-key` via `echo "SOLOIST_API_KEY=spak_..." | agenix-manager new --name soloist-api-key --scope main --hosts desktop --owner seanc --group users --mode 0400 --stdin` (the non-interactive form documented in the secrets module) failed immediately with `[agenix-manager] Error writing secrets.nix: [Errno 13] Permission denied: '/etc/agenix/secrets.nix'`; neither the manifest entry nor the `.age` file was created. Cause: `ManifestWriteCommand._save_and_sync` calls `write_secrets_nix()` (writes `/etc/agenix/secrets.nix`) before `encrypt_secret_from_stdin` runs, and `/etc/agenix` is root-owned. Related trap: `nix run .#secrets-set` cannot seed a *brand-new* secret — it requires the `.age` file to already exist (`modules/flake-parts/secrets/main.nix:112`) and reads recipients from `/etc/agenix/keys-snapshot.json`, which only lists secrets from the last deployed config (`:122-123`). Fix: run `agenix-manager new ... --stdin` under `sudo -n` from the repo root (cwd keeps `secretsPath` on the checkout), then `sudo chown seanc:users modules/nixos/secrets/secrets-manifest.json modules/nixos/secrets/<name>.age` and verify decryption with `sudo age -d -i /etc/ssh/ssh_host_ed25519_key modules/nixos/secrets/<name>.age`; keep the plaintext on stdin only (never argv/logs). Reference the resulting `/run/agenix/<name>` from the consuming module (e.g. `soloist.apiKeyFile = config.age.secrets.soloist-api-key.path`).
+
+---
+
 **Path-limited `git add <file>` still sweeps a concurrent session's hunks when both sessions edited the same file — stage only your own `@@` hunks via `git apply --cached`** (2026-12-19, desktop)
 
 Symptom: while adding `poe2Filter.enable` to `configurations/nixos/desktop/default.nix` (two small hunks), `git diff --stat` showed the file as 13 insertions / 57 deletions — another live session had the waybar spotify custom modules removed in the same file, unstaged. Staging the file by path (the rule in the 2026-10-23 entry above) would have committed its unrelated deletion block with my message.
