@@ -64,6 +64,7 @@ Set `parent.enable = true` to enable all default submodules. Each can be overrid
 | | `width` | int | `380` | Popup width |
 | `wallpapers` | `enable` | bool | `true` | Unified wallpaper management (hyprpaper/awww/mpvpaper/waypaper/swaybg) |
 | | `backend` | enum | `"hyprpaper"` | Wallpaper daemon: `hyprpaper`, `awww`, `mpvpaper`, `waypaper`, or `swaybg` |
+| | `followCaelestia` | bool | `false` | Apply the wallpaper selected in Caelestia’s picker to awww (regenerating span crops at runtime) |
 | | `images` | list | `[]` | Wallpaper paths `[{path, output?}]` |
 | | `span.enable` | bool | `false` | Span one image/video as one continuous canvas across all monitors |
 | | `span.source` | path | — | Image/video to span (videos require `mpvpaper`) |
@@ -85,6 +86,7 @@ Set `parent.enable = true` to enable all default submodules. Each can be overrid
 | `lockscreen` | `enable` | bool | `true` | Screen locker (SUPER+L) |
 | | `package` | pkg | `pkgs.swaylock` | Lock screen package |
 | | `useHyprlock` | bool | `false` | Use hyprlock instead of swaylock |
+| | `useCaelestia` | bool | `false` | Delegate locking to the Caelestia shell (`my.programs.caelestia`); skips the standalone locker/theme files, dispatches `caelestia:lock` on SUPER+L, and makes hypridle lock/unlock commands no-ops |
 | | `wallpaper.enable` | bool | `false` (profile: `true`) | Draw `wallpapers.resolvedImages` behind hyprlock |
 | | `wallpaper.blurPasses` | int | `2` | hyprlock background blur passes (0 = off) |
 | | `wallpaper.blurSize` | int | `8` | hyprlock background blur size |
@@ -154,7 +156,7 @@ its colour code in `./<module>/theme.nix` — see `modules/AGENT.md` §2.2.
 |---|---|---|
 | `bar` | `/etc/xdg/waybar/style.css` | `backgroundOpacity`/`borderOpacity`/`hoverOpacity`/`popupOpacity`; `bar.style` is appended last |
 | `notifications` | `/etc/xdg/mako/config` | `theme.settings` is the generated file |
-| `lockscreen` | `~/.config/swaylock/config` or `/etc/xdg/hypr/hyprlock.conf` | one of the two, per `useHyprlock` |
+| `lockscreen` | `~/.config/swaylock/config` or `/etc/xdg/hypr/hyprlock.conf` | one of the two, per `useHyprlock`; skipped when `useCaelestia` is enabled |
 | `appearance` | — | sets `settings.general.col.active_border` / `inactive_border` / `settings.decoration.shadow.color` defaults from the palette |
 | `utilities` | `/etc/xdg/gtk-3.0/settings.ini` | polarity + fonts + cursor; theme/icon names are omitted while stylix owns GTK |
 | `displayManager` | SDDM theme package | Catppuccin flavour/accent follow the scheme |

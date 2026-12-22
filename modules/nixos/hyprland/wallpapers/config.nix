@@ -179,6 +179,38 @@ let
     )
     images;
 
+  # Apply the wallpaper selected in Caelestia's picker to awww. Caelestia writes
+  # its state file and leaves the shell background transparent, so without this
+  # the picker only changes its own scheme while the awww overlay stays put.
+  caelestiaWallpaperSync = pkgs.writeShellApplication {
+    name = "hyprland-wallpaper-sync";
+    runtimeInputs = [ pkgs.ffmpeg pkgs.coreutils ];
+    text = ''
+      state_file="''${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/wallpaper/path.txt"
+      src="''${1:-}"
+      if [ -z "$src" ]; then
+        [ -r "$state_file" ] || exit 0
+        src="$(tr -d '\r\n' < "$state_file")"
+      fi
+      [ -r "$src" ] || {
+        echo "hyprland-wallpaper-sync: wallpaper not readable: $src" >&2
+        exit 0
+      }
+      ${if spanEnabled then ''
+      cache_dir="''${XDG_CACHE_HOME:-$HOME/.cache}/hyprland-wallpapers"
+      mkdir -p "$cache_dir"
+      ${lib.concatStringsSep "\n" (map
+        (seg: ''ffmpeg -loglevel error -i "$src" -vf ${lib.escapeShellArg (spanFilter seg)} ${spanCodecArgs} -y "$cache_dir/${spanOutName seg}"'')
+        spanSegments)}
+      ${lib.concatStringsSep "\n" (map
+        (seg: ''${awwwBin} img -o ${lib.escapeShellArg seg.output} "$cache_dir/${spanOutName seg}"'')
+        spanSegments)}
+      '' else ''
+      ${awwwBin} img "$src"
+      ''}
+    '';
+  };
+
   awwwConfig = {
     environment.systemPackages = [ awwwPkg ];
 
@@ -196,10 +228,41 @@ let
         RestartSec = 2;
       };
 
-      environment = lib.mkIf (hasImages) awwwEnvironment;
-      postStart = lib.mkIf (hasImages) (lib.concatStringsSep "\n" awwwImgCmds);
+      environment = lib.mkIf (hasImages || wpCfg.followCaelestia) awwwEnvironment;
+      postStart = lib.mkIf (hasImages || wpCfg.followCaelestia) (
+        lib.concatStringsSep "\n" (
+          lib.optional hasImages (lib.concatStringsSep "\n" awwwImgCmds)
+          ++ lib.optional wpCfg.followCaelestia ''
+            ${caelestiaWallpaperSync}/bin/hyprland-wallpaper-sync || \
+              echo "hyprland-wallpaper-sync: Caelestia wallpaper sync failed" >&2
+          ''
+        )
+      );
     };
   };
+
+  caelestiaSyncConfig = lib.mkIf
+    (cfg.enable && wpCfg.enable && wpCfg.backend == "awww" && wpCfg.followCaelestia)
+    {
+      systemd.user.services.caelestia-wallpaper-sync = {
+        description = "Apply Caelestia's selected wallpaper to awww";
+        after = [ "awww-daemon.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${caelestiaWallpaperSync}/bin/hyprland-wallpaper-sync";
+        };
+      };
+
+      systemd.user.paths.caelestia-wallpaper = {
+        description = "Watch Caelestia's wallpaper state file";
+        wantedBy = [ "hyprland-session.target" ];
+        partOf = [ "hyprland-session.target" ];
+        pathConfig = {
+          PathChanged = "%h/.local/state/caelestia/wallpaper/path.txt";
+          Unit = "caelestia-wallpaper-sync.service";
+        };
+      };
+    };
 
   # ── mpvpaper backend ────────────────────────────────────────────────────
   mpvpaperPkg = pkgs.mpvpaper;
@@ -328,11 +391,16 @@ in
           assertion = !(cfg.enable && wpCfg.span.enable) || spanFormat == "image" || wpCfg.backend == "mpvpaper";
           message = "wallpapers.span: a video source needs the mpvpaper backend; hyprpaper/swaybg/awww need an image.";
         }
+        {
+          assertion = !(cfg.enable && wpCfg.enable && wpCfg.followCaelestia) || wpCfg.backend == "awww";
+          message = "wallpapers.followCaelestia requires wallpapers.backend = \"awww\".";
+        }
       ];
     }
     resolvedImagesConfig
     (lib.mkIf (cfg.enable && wpCfg.enable && wpCfg.backend == "hyprpaper") hyprpaperConfig)
     (lib.mkIf (cfg.enable && wpCfg.enable && wpCfg.backend == "awww") awwwConfig)
+    (lib.mkIf (cfg.enable && wpCfg.enable && wpCfg.backend == "awww") caelestiaSyncConfig)
     (lib.mkIf (cfg.enable && wpCfg.enable && wpCfg.backend == "mpvpaper") mpvpaperConfig)
     (lib.mkIf (cfg.enable && wpCfg.enable && wpCfg.backend == "waypaper") waypaperConfig)
     (lib.mkIf (cfg.enable && wpCfg.enable && wpCfg.backend == "swaybg") swaybgConfig)

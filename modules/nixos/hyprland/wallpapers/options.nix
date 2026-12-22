@@ -21,6 +21,18 @@ in
       '';
     };
 
+    followCaelestia = lib.mkOption {
+      type = types.bool;
+      default = false;
+      description = ''
+        Sync the awww wallpaper from Caelestia's wallpaper state
+        (`~/.local/state/caelestia/wallpaper/path.txt`). When the Caelestia
+        picker commits a wallpaper, it is applied to awww; with `span.enable`
+        the same per-output crops are regenerated at runtime with ffmpeg.
+        Requires `backend = "awww"`.
+      '';
+    };
+
     images = lib.mkOption {
       type = types.listOf (types.submodule {
         options = {

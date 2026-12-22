@@ -144,7 +144,11 @@ let
     hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(${luaStr "${lib.getExe cfg.terminal} -e ${lib.getExe cfg.fileManager.package} ${cfg.fileManager.startDirectory}"}))
     ''}
     ${lib.optionalString cfg.lockscreen.enable ''
-    hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(${luaStr (lib.getExe cfg.lockscreen.package)}))
+    hl.bind(mainMod .. " + L", ${
+      if cfg.lockscreen.useCaelestia
+      then "hl.dsp.global(${luaStr "caelestia:lock"})"
+      else "hl.dsp.exec_cmd(${luaStr (lib.getExe cfg.lockscreen.package)})"
+    })
     ''}
     ${lib.optionalString cfg.screenshot.enable ''
     hl.bind("SHIFT + Print", hl.dsp.exec_cmd(${luaStr ''f=${cfg.screenshot.directory}/region-$(date +%F_%T).png; mkdir -p ${cfg.screenshot.directory}; grim -g "$(slurp)" "$f" && wl-copy < "$f"''}))

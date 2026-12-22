@@ -7,6 +7,12 @@ let
 in
 {
   config = lib.mkIf (cfg.enable && lockCfg.enable) {
+    # Caelestia owns the lock screen: the standalone locker (swaylock/hyprlock)
+    # must not be installed or themed, and its mutual-exclusion flag is forced
+    # off so profiles can keep their `useHyprlock = mkDefault true` default.
+    my.desktop.hyprland.lockscreen.useHyprlock =
+      lib.mkIf lockCfg.useCaelestia (lib.mkForce false);
+
     assertions = [
       {
         assertion = !(lockCfg.wallpaper.enable && lockCfg.useHyprlock)
@@ -19,10 +25,11 @@ in
     # package to hyprlock, and both the SUPER+L bind (core/config.nix) and
     # hypridle's lock_cmd derive the binary from this option. Without this the
     # option stayed swaylock and those two kept launching swaylock.
-    my.desktop.hyprland.lockscreen.package =
-      lib.mkIf lockCfg.useHyprlock (lib.mkDefault pkgs.hyprlock);
+    my.desktop.hyprland.lockscreen.package = lib.mkIf (lockCfg.useHyprlock && !lockCfg.useCaelestia) (
+      lib.mkDefault pkgs.hyprlock
+    );
 
-    environment.systemPackages = [ lockPkg ];
+    environment.systemPackages = lib.optional (!lockCfg.useCaelestia) lockPkg;
 
     # A locker that dies without sending `unlock_and_destroy` (killed, crashed)
     # leaves Hyprland's session-lock state stuck: `ext_session_lock` stays
@@ -32,12 +39,14 @@ in
     # night-window `try-restart hypridle` SIGTERM'd the running hyprlock, which
     # sits in hypridle's cgroup, and the session was unusable until unlock was
     # restored). With restore enabled, a fresh locker takes over instead.
+    # Caelestia's Lock.qml also checks this option to restore an interrupted
+    # lock, so keep setting it in both modes.
     my.desktop.hyprland.settings.misc.allow_session_lock_restore = lib.mkDefault true;
 
     # The swaylock/hyprlock config files are written by ./theme.nix (all colour
     # code lives there).
 
-    programs.hyprlock = lib.mkIf lockCfg.useHyprlock {
+    programs.hyprlock = lib.mkIf (lockCfg.useHyprlock && !lockCfg.useCaelestia) {
       enable = true;
       package = pkgs.hyprlock;
     };

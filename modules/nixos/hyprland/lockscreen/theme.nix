@@ -106,7 +106,7 @@ in
       };
   };
 
-  config = lib.mkIf (cfg.enable && lockCfg.enable && t.enable) {
+  config = lib.mkIf (cfg.enable && lockCfg.enable && t.enable && !lockCfg.useCaelestia) {
     # swaylock only searches $XDG_CONFIG_HOME/swaylock/config and
     # ~/.swaylock/config. Its compiled-in "system" path points at the *package*
     # prefix (…-swaylock-1.8.6/etc/swaylock/config), not /etc, so a system-wide

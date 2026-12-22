@@ -18,6 +18,17 @@
       default = false;
       description = "Use hyprlock instead of swaylock. Sets package to pkgs.hyprlock and generates hyprlock.conf.";
     };
+    useCaelestia = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Delegate locking to the Caelestia shell (my.programs.caelestia).
+        Skips the standalone swaylock/hyprlock package and theme files, makes
+        SUPER+L dispatch `caelestia:lock`, and leaves hypridle's lock/unlock
+        commands as no-ops so Caelestia handles the logind Lock/Unlock signals.
+        Implies `useHyprlock = false`.
+      '';
+    };
 
     wallpaper = {
       enable = lib.mkOption {

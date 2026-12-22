@@ -53,6 +53,25 @@ in
         # falls back to the palette colour when no images exist.
         lockscreen.wallpaper.enable = lib.mkDefault true;
 
+        # ── Caelestia shell ─────────────────────────────────────────────────
+        # Replaces Waybar/wofi/mako and hyprlock on Hyprland hosts. Hosts can
+        # override bar/launcher/notifications back on with a normal definition.
+        bar.enable = lib.mkOverride 900 false;
+        launcher.enable = lib.mkOverride 900 false;
+        notifications.enable = lib.mkOverride 900 false;
+        lockscreen.useCaelestia = lib.mkDefault true;
+        wallpapers.followCaelestia = lib.mkDefault true;
+
+        # Caelestia global shortcuts. `SUPER+L` is emitted by core/config.nix
+        # when lockscreen.useCaelestia is enabled.
+        core.extraBinds = [
+          ''hl.bind(mainMod .. " + D", hl.dsp.global("caelestia:launcher"))''
+          ''hl.bind(mainMod .. " + K", hl.dsp.global("caelestia:showall"))''
+          ''hl.bind(mainMod .. " + N", hl.dsp.global("caelestia:sidebar"))''
+          ''hl.bind(mainMod .. " + Tab", hl.dsp.global("caelestia:dashboard"))''
+          ''hl.bind("CTRL + ALT + Delete", hl.dsp.global("caelestia:session"))''
+        ];
+
         # ── Visual features ─────────────────────────────────────────────────
         colorpicker.enable = true;
         nightLight.enable = true;
@@ -69,6 +88,27 @@ in
             transitionStep = 2;
             transitionFps = 30;
           };
+        };
+      };
+
+      # Caelestia Home Manager side for every Hyprland host (desktop/laptop),
+      # not server/headless. The dynamic scheme follows the span source; the
+      # shell background stays transparent so the awww/span overlay remains
+      # visible and Caelestia's picker syncs into it.
+      home-manager.users.${username}.my.programs.caelestia = {
+        enable = lib.mkDefault true;
+        wallpapersDir = lib.mkDefault config.my.desktop.hyprland.wallpapers.wallpaperDir;
+        wallpaper = lib.mkDefault (
+          if config.my.desktop.hyprland.wallpapers.span.enable
+          then config.my.desktop.hyprland.wallpapers.span.source
+          else if config.my.desktop.hyprland.wallpapers.images != [ ]
+          then (builtins.head config.my.desktop.hyprland.wallpapers.images).path
+          else null
+        );
+        ui = {
+          background.wallpaperEnabled = false;
+          appearance.transparency.enabled = true;
+          general.idle.timeouts = [ ];
         };
       };
     })

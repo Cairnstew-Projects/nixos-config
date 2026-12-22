@@ -62,9 +62,16 @@ let
   # The locker is whichever `lockscreen.package` resolves to (hyprlock when
   # useHyprlock, swaylock otherwise). Use the store path, not a bare name, and
   # take the pidof/killall name from the package so the two never disagree.
+  # With Caelestia owning the lock screen, hypridle must not launch a second
+  # locker: Caelestia listens to logind Lock/Unlock signals itself, so the
+  # lock/unlock commands become no-ops while `before_sleep_cmd`/listeners still
+  # trigger `loginctl lock-session`.
+  useCaelestia = cfg.lockscreen.useCaelestia;
   locker = cfg.lockscreen.package;
   lockerName = lib.getName locker;
   lockCmd = lib.getExe locker;
+  hypridleLockCmd = if useCaelestia then "true" else "pidof ${lockerName} || ${lockCmd}";
+  hypridleUnlockCmd = if useCaelestia then "true" else "pidof ${lockerName} && killall ${lockerName} || true";
 
   # Hyprland 0.57 parses the config as Lua, and `hyprctl dispatch` now parses its
   # whole argument as Lua as well — the legacy `hyprctl dispatch dpms off` fails
@@ -105,8 +112,8 @@ let
 
   hypridleConf = ''
     general {
-        lock_cmd = pidof ${lockerName} || ${lockCmd}
-        unlock_cmd = pidof ${lockerName} && killall ${lockerName} || true
+        lock_cmd = ${hypridleLockCmd}
+        unlock_cmd = ${hypridleUnlockCmd}
         before_sleep_cmd = loginctl lock-session
         after_sleep_cmd = ${dpmsAction "on"}
     }
@@ -149,16 +156,19 @@ in
         partOf = [ "hyprland-session.target" ];
         after = [ "hyprland-session.target" ];
         wantedBy = [ "hyprland-session.target" ];
-        path = [
-          config.programs.hyprland.package
-          config.programs.hyprlock.package
-          # `lock_cmd` below execs this exact binary (swaylock by default), and the
-          # unit's PATH is *only* this list — it does not include
-          # /run/current-system/sw/bin, so an uninstalled-from-here lock command
-          # failed with "swaylock: command not found" (seen 2026-11-13).
-          cfg.lockscreen.package
-          pkgs.procps
-        ];
+        path =
+          [
+            config.programs.hyprland.package
+            pkgs.procps
+          ]
+          ++ lib.optionals (!useCaelestia) [
+            config.programs.hyprlock.package
+            # `lock_cmd` below execs this exact binary (swaylock by default), and the
+            # unit's PATH is *only* this list — it does not include
+            # /run/current-system/sw/bin, so an uninstalled-from-here lock command
+            # failed with "swaylock: command not found" (seen 2026-11-13).
+            cfg.lockscreen.package
+          ];
 
         # hypridle reads its listeners once at startup; without this a rebuild that
         # changes hypridle.conf leaves the daemon on the previous timers forever

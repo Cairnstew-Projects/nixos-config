@@ -80,6 +80,7 @@ let
     }
     {
       assertion = !cfg.lockscreen.enable || !cfg.lockscreen.theme.enable
+        || cfg.lockscreen.useCaelestia
         || (if cfg.lockscreen.useHyprlock
       then cfg.lockscreen.theme.hyprlockConfig != ""
       else cfg.lockscreen.theme.swaylockConfig != "");
@@ -246,8 +247,8 @@ in
             ${lib.optionalString cfg.clipboard.enable (mkBinaryCheck "wl-copy" "${pkgs.wl-clipboard}/bin/wl-copy")}
             ${lib.optionalString cfg.screenshot.enable (mkBinaryCheck "grim" "${pkgs.grim}/bin/grim")}
             ${lib.optionalString cfg.screenshot.enable (mkBinaryCheck "slurp" "${pkgs.slurp}/bin/slurp")}
-            ${lib.optionalString (cfg.lockscreen.enable && cfg.lockscreen.useHyprlock) (mkBinaryCheck "hyprlock" "${pkgs.hyprlock}/bin/hyprlock")}
-            ${lib.optionalString (cfg.lockscreen.enable && !cfg.lockscreen.useHyprlock) (mkBinaryCheck "swaylock" "${pkgs.swaylock}/bin/swaylock")}
+            ${lib.optionalString (cfg.lockscreen.enable && !cfg.lockscreen.useCaelestia && cfg.lockscreen.useHyprlock) (mkBinaryCheck "hyprlock" "${pkgs.hyprlock}/bin/hyprlock")}
+            ${lib.optionalString (cfg.lockscreen.enable && !cfg.lockscreen.useCaelestia && !cfg.lockscreen.useHyprlock) (mkBinaryCheck "swaylock" "${pkgs.swaylock}/bin/swaylock")}
             ${lib.optionalString (cfg.wallpapers.enable && cfg.wallpapers.backend == "hyprpaper") (mkBinaryCheck "hyprpaper" "${pkgs.hyprpaper}/bin/hyprpaper")}
             ${lib.optionalString (cfg.wallpapers.enable && cfg.wallpapers.backend == "awww") (mkBinaryCheck "awww" "${pkgs.awww}/bin/awww")}
             ${lib.optionalString (cfg.wallpapers.enable && cfg.wallpapers.backend == "swaybg") (mkBinaryCheck "swaybg" "${pkgs.swaybg}/bin/swaybg")}
@@ -529,8 +530,8 @@ in
             ${lib.optionalString cfg.clipboard.enable (mkBinaryCheck "wl-copy" "${pkgs.wl-clipboard}/bin/wl-copy")}
             ${lib.optionalString cfg.screenshot.enable (mkBinaryCheck "grim" "${pkgs.grim}/bin/grim")}
             ${lib.optionalString cfg.screenshot.enable (mkBinaryCheck "slurp" "${pkgs.slurp}/bin/slurp")}
-            ${lib.optionalString (cfg.lockscreen.enable && cfg.lockscreen.useHyprlock) (mkBinaryCheck "hyprlock" "${pkgs.hyprlock}/bin/hyprlock")}
-            ${lib.optionalString (cfg.lockscreen.enable && !cfg.lockscreen.useHyprlock) (mkBinaryCheck "swaylock" "${pkgs.swaylock}/bin/swaylock")}
+            ${lib.optionalString (cfg.lockscreen.enable && !cfg.lockscreen.useCaelestia && cfg.lockscreen.useHyprlock) (mkBinaryCheck "hyprlock" "${pkgs.hyprlock}/bin/hyprlock")}
+            ${lib.optionalString (cfg.lockscreen.enable && !cfg.lockscreen.useCaelestia && !cfg.lockscreen.useHyprlock) (mkBinaryCheck "swaylock" "${pkgs.swaylock}/bin/swaylock")}
             ${lib.optionalString (cfg.wallpapers.enable && cfg.wallpapers.backend == "hyprpaper") (mkBinaryCheck "hyprpaper" "${pkgs.hyprpaper}/bin/hyprpaper")}
             ${lib.optionalString (cfg.wallpapers.enable && cfg.wallpapers.backend == "awww") (mkBinaryCheck "awww" "${pkgs.awww}/bin/awww")}
             ${lib.optionalString (cfg.wallpapers.enable && cfg.wallpapers.backend == "awww") (mkBinaryCheck "awww-daemon" "${pkgs.awww}/bin/awww-daemon")}
