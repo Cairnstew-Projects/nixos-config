@@ -491,3 +491,26 @@ gh pr merge <pr-number> --merge --repo Cairnstew/nixos-config
   `find . -name '*.nix' -not -path './.git/*' -not -path '*/node_modules/*' -not -path './secrets/*' -not -path './templates/*' -print0 | xargs -0 $F/bin/nixpkgs-fmt --check`
   for the gate, dropping `--check` (or naming the files) to apply. `nix fmt`
   only works if you pass paths: `nix fmt -- path/to/file.nix`.
+
+### 2026-12-22 — preflight `--eval` skips nixtests; capped `nix flake check --no-build` is safe on desktop
+
+- Lesson: `just git-preflight --eval` reported `preflight: ok` (format +
+  desktop/laptop toplevel eval + gitignore) on a 7-commit series, but during
+  Step 8 Smart CI's `run-nixtest` failed 60/61 on
+  `every-theme-nix-is-declared-in-meta` (`tests/theme-coverage_test.nix:97`):
+  the new `modules/nixos/helium/theme.nix` lacked its `theme = { … }` record in
+  `modules/nixos/helium/meta.nix:14`. `tools/git-preflight.sh:112` only
+  evaluates the changed host's toplevel — it never runs the nixtest suites that
+  `nix flake check --no-build` includes
+  (`git-staging-commit-push.md:237`, `git-commit-push.md:175`).
+- Lesson: the command's 2026-12-09 RUN LOG says not to run Step 6b because
+  uncapped `nix flake check --no-build` took the 15 Gi laptop session down. On
+  the desktop (`free -h` 31 Gi total / 20 Gi available) it finished in ~2 min
+  and passed when capped:
+  `systemd-run --user --scope -p MemoryMax=16G -- nix flake check --no-build`.
+  `--wait` cannot be combined with `--scope` (`systemd-run: --wait may not be
+  combined with --scope`, exit 1), so do not pass it.
+- Fix/practice: run `free -h` first; on desktop-class RAM run the capped flake
+  check pre-push because it is the local gate that runs nixtests, and keep the
+  skip-on-15-Gi-laptop rule. Reproduce a failing suite with
+  `nix run .#nixtests-run` (60/61 before the meta.nix fix, 61/61 after).
