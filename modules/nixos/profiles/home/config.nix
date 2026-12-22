@@ -28,11 +28,11 @@ in
       discord.enable = lib.mkDefault true;
       spotify = {
         enable = lib.mkDefault true;
+        # Waybar now-playing/upvote widgets disabled (and no longer wired to
+        # the spotify-cred agenix secret).
         player = {
-          enable = lib.mkDefault true;
-          upvote.enable = lib.mkDefault true;
-          credentialsFile = lib.mkIf (config.age.secrets ? "spotify-cred")
-            (lib.mkDefault config.age.secrets."spotify-cred".path);
+          enable = lib.mkDefault false;
+          upvote.enable = lib.mkDefault false;
         };
       };
       # Firefox is off by default everywhere: Helium (enabled by
@@ -61,13 +61,6 @@ in
       localsend.enable = lib.mkDefault true;
       "whatsapp-electron".enable = lib.mkDefault true;
       "youtube-music".enable = lib.mkDefault true;
-      # direnv spotify secretFiles consolidated from per-host extraConfig
-      # (recon D2/D3); guarded on the secret existing on this host.
-      direnv.secretFiles.spotify = lib.mkIf (config.age.secrets ? "spotify-cred") {
-        paths = {
-          SPOTIFY_CRED = lib.mkDefault config.age.secrets."spotify-cred".path;
-        };
-      };
     })
 
     # Development profile

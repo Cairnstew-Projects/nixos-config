@@ -17,10 +17,6 @@ let
   # `rgb()` with an explicit alpha, for translucent surfaces.
   rgba = hex: opacity: color.toCssRgba (color.alpha hex opacity);
 
-  # Spotify's brand green. Deliberately fixed: it identifies the service, it is
-  # not part of any palette, and the old stylesheet hardcoded it too.
-  spotify = "#1db954";
-
   # One `#custom-<name> { padding: 0 10px; }` rule per configured module.
   customModuleCSS = lib.concatStringsSep "\n" (
     map
@@ -90,11 +86,6 @@ let
     #pulseaudio.muted { color: ${p.foregroundMuted}; }
     #network.disconnected { color: ${p.error}; }
 
-    #custom-spotify-now-playing { padding: 0 10px; color: ${spotify}; }
-    #custom-spotify-now-playing.playing { color: ${spotify}; }
-    #custom-spotify-now-playing.paused { color: ${p.foregroundMuted}; }
-    #custom-spotify-now-playing.idle { color: ${p.foregroundMuted}; }
-
     /* OpenCode general-provider token indicator (OC1 / OC2). The text colour
        comes from an inline <span> in the JSON (blue = token 1, green = token 2,
        red = key matches neither), so only the chrome is styled here. */
@@ -106,21 +97,6 @@ let
     #custom-opencode-key:hover {
       background: ${rgba p.accent t.hoverOpacity};
     }
-    /* Inline media-control buttons (left of the song info) — one visual cluster. */
-    #custom-spotify-back, #custom-spotify-play, #custom-spotify-forward {
-      padding: 0 6px;
-      color: ${p.foreground};
-    }
-    #custom-spotify-back:hover, #custom-spotify-play:hover, #custom-spotify-forward:hover {
-      color: ${spotify};
-    }
-
-    /* Upvote button */
-    #custom-spotify-upvote { padding: 0 6px; color: ${p.foregroundMuted}; }
-    #custom-spotify-upvote.not-upvoted { color: ${p.foregroundMuted}; }
-    #custom-spotify-upvote.upvoted { color: ${p.error}; }
-    #custom-spotify-upvote:hover { color: ${p.error}; }
-
     ${customModuleCSS}
 
     tooltip {

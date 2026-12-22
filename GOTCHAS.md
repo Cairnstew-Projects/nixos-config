@@ -3360,16 +3360,6 @@ Fix: store the PSK system-owned, once — `sudo nmcli connection modify PLUSNET-
 
 ---
 
-**nixpkgs `spotify` runs on Wayland (and probes the missing secret service) on Hyprland hosts — `NIXOS_OZONE_WL=1` makes its wrapper `unset DISPLAY`** (2026-12-18, desktop)
-
-Symptom: the Spotify desktop client launches on Wayland with a dead login / keyring prompts even though no `gnome-keyring` or other secret service runs under the Hyprland profile.
-
-Cause: `modules/nixos/hyprland/core/config.nix:220` exports `NIXOS_OZONE_WL=1` session-wide, and the nixpkgs `spotify` wrapper ends with `if [[ "${NIXOS_OZONE_WL:-default}" == "1" ]]; then unset DISPLAY; fi` before exec'ing `.spotify-wrapped`. With `DISPLAY` gone Chromium/CEF picks Wayland, and its default password store probes the freedesktop secret service, which Hyprland has none of.
-
-Fix: `modules/home/spotify/config.nix` now wraps the desktop client (`symlinkJoin`, shadowing `bin/spotify`, same pattern as `modules/home/minecraft/config.nix`) and passes `--ozone-platform=x11 --password-store=basic`, exporting `NIXOS_OZONE_WL=0` so the inner wrapper keeps `DISPLAY`. Exposed as `my.programs.spotify.wayland.enable` (default false → XWayland) and `my.programs.spotify.passwordStore` (default `"basic"` → credentials in Spotify's local prefs, no secret service).
-
----
-
 **Path-limited `git add <file>` still sweeps a concurrent session's hunks when both sessions edited the same file — stage only your own `@@` hunks via `git apply --cached`** (2026-12-19, desktop)
 
 Symptom: while adding `poe2Filter.enable` to `configurations/nixos/desktop/default.nix` (two small hunks), `git diff --stat` showed the file as 13 insertions / 57 deletions — another live session had the waybar spotify custom modules removed in the same file, unstaged. Staging the file by path (the rule in the 2026-10-23 entry above) would have committed its unrelated deletion block with my message.

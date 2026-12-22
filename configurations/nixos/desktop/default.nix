@@ -313,61 +313,8 @@
 
     displayManager.greeter = "sddm";
 
-    bar.customModules.spotify-now-playing = {
-      # Absolute path: waybar runs under its own systemd user unit whose PATH
-      # does NOT include /etc/profiles/per-user/<user>/bin (bare "spotify-now-playing"
-      # fails with "command not found" on every tick — see waybar unit logs).
-      exec = "/etc/profiles/per-user/${flake.config.me.username}/bin/spotify-now-playing";
-      interval = 5;
-      returnType = "json";
-      tooltip = true;
-      position = "left";
-      order = 0;
-      # Left-click opens Spotify (or runs sign-in when not authenticated).
-      on-click = "/etc/profiles/per-user/${flake.config.me.username}/bin/spotify-widget-click";
-    };
-
-    # Inline horizontal media-control buttons, immediately right of the song
-    # info (order pins the left-to-right sequence: ◀ ⏯ ▶). Static-glyph custom
-    # modules — no exec, no polling — each with its own on-click. (waybar's
-    # GtkMenu popup is vertical-only, so a horizontal row means separate
-    # modules.) Absolute paths: waybar's unit PATH has no profile bin.
-    bar.customModules.spotify-back = {
-      format = "⏮";
-      tooltip = false;
-      position = "left";
-      order = 1;
-      on-click = "/etc/profiles/per-user/${flake.config.me.username}/bin/spotify-widget-click previous";
-    };
-    bar.customModules.spotify-play = {
-      format = "⏯";
-      tooltip = false;
-      position = "left";
-      order = 2;
-      on-click = "/etc/profiles/per-user/${flake.config.me.username}/bin/spotify-widget-click toggle";
-    };
-    bar.customModules.spotify-forward = {
-      format = "⏭";
-      tooltip = false;
-      position = "left";
-      order = 3;
-      on-click = "/etc/profiles/per-user/${flake.config.me.username}/bin/spotify-widget-click next";
-    };
-
-    # Upvote button: exec mode shows vote count via upstream CLI, click upvotes
-    # the current song. Requires my.programs.spotify.player.upvote.enable = true
-    # (enabled by default in the desktop home profile). The wrapper exports
-    # SPOTIFY_* creds then delegates to the upstream spotify-playlist-manager
-    # `waybar upvote --json` / `waybar upvote` subcommands.
-    bar.customModules.spotify-upvote = {
-      exec = "/etc/profiles/per-user/${flake.config.me.username}/bin/spotify-upvote --json";
-      interval = 30;
-      returnType = "json";
-      tooltip = true;
-      position = "left";
-      order = 4;
-      on-click = "/etc/profiles/per-user/${flake.config.me.username}/bin/spotify-upvote";
-    };
+    # Spotify waybar custom modules (now-playing, playback controls, upvote)
+    # are disabled; the widget and its spotify-cred secret wiring were removed.
 
     # OpenCode Go usage: rolling/weekly/monthly budget consumption from the
     # cached usage snapshot (refreshed every 5m by the systemd timer).
@@ -385,8 +332,7 @@
     # opencode-token / opencode-token-2 agenix secrets without a rebuild.
     # --click notifies + sends waybar SIGUSR2 so the label repaints at once
     # rather than waiting out the interval. Absolute paths: waybar's unit PATH
-    # does NOT include /etc/profiles/per-user/<user>/bin (see the comment on
-    # spotify-now-playing above).
+    # does NOT include /etc/profiles/per-user/<user>/bin.
     bar.customModules.opencode-key = {
       exec = "/etc/profiles/per-user/${flake.config.me.username}/bin/opencode-key-toggle --json";
       interval = 30;

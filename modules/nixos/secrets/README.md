@@ -70,7 +70,6 @@ Then add to `secrets-manifest.json`.
 | opencode-token | OpenCode API token |
 | resemble-ai-token | Resemble.ai TTS API token |
 | speed-cd-password | SpeedCD indexer password |
-| spotify-cred | Spotify credentials |
 | squid-htpasswd | Squid proxy basic-auth htpasswd |
 | suwayomi-password | Suwayomi basic-auth password |
 | tailscale-authkey | Tailscale pre-auth key |

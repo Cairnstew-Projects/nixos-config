@@ -8,8 +8,6 @@ Spotify desktop client with optional TUI alternative and Waybar now-playing widg
 |--------|------|---------|-------------|
 | `my.programs.spotify.enable` | bool | false | Enable Spotify |
 | `my.programs.spotify.package` | package | `pkgs.spotify` | Spotify desktop package |
-| `my.programs.spotify.wayland.enable` | bool | false | Run the desktop client natively on Wayland; off forces XWayland |
-| `my.programs.spotify.passwordStore` | enum | `"basic"` | Chromium `--password-store` backend (`basic` avoids the secret service) |
 | `my.programs.spotify.tui.enable` | bool | false | Enable spotatui TUI client |
 | `my.programs.spotify.tui.package` | package | `pkgs.spotatui` | TUI package |
 | `my.programs.spotify.tui.settings` | attrs | `{}` | TUI config (~/.config/spotatui/config.yml) |
