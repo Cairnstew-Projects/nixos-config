@@ -8,4 +8,12 @@
   complexity = "simple";
   tested = true;
   maintainer = "seanc";
+
+  # System side installs the narrow root helper that writes Helium's
+  # Chromium managed-policy file (BrowserThemeColor/BrowserColorScheme).
+  theme = {
+    kind = "gui";
+    mechanism = "native";
+    file = "theme.nix";
+  };
 }
