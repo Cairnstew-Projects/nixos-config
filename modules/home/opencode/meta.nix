@@ -6,6 +6,7 @@
   provides = [
     "my.programs.opencode"
     "my.programs.opencode.theme"
+    "my.programs.opencode.notifications"
     "my.programs.opencode.skills"
     "my.programs.opencode.agents"
     "my.programs.opencode.mcp"

@@ -20,6 +20,11 @@ modules/home/opencode/
 ├── meta.nix         # Machine-readable metadata
 ├── options.nix      # Option declarations (my.programs.opencode.*)
 ├── config.nix       # Main implementation
+├── caelestia.nix    # Caelestia dynamic theme template + CLI theme selection
+├── caelestia-theme.json  # Caelestia template for the OpenCode V2 theme
+├── notifications.nix # Chat-completion desktop notification option + libnotify
+├── desktop.nix      # OpenCode desktop entry + hicolor icon
+├── opencode.svg     # OpenCode application icon
 ├── providers.nix    # LLM provider configuration logic
 ├── providers.md     # Provider documentation
 ├── tests.nix        # Module tests
@@ -39,6 +44,7 @@ modules/home/opencode/
 | Option | Purpose |
 |--------|---------|
 | `enable` | Enable opencode |
+| `notifications.enable` | Send desktop notification when a primary chat completes (default `true`) |
 | `model` | Default model (provider/model-id) |
 | `*.keyFile` | API key files for cloud providers |
 | `ollamaModels` | Local Ollama models to register |

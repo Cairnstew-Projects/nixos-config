@@ -31,8 +31,19 @@ deprecation aliases) and only relies on V2-supported surfaces:
   configured package (`passthru.jsonschema`), which the `opencode` wrapper
   re-exports. A config-shape regression fails the build, not the session.
 - **Local plugins** must default-export `{ id, setup(ctx) }`; V1 named-export
-  hook objects silently fail to load. See `plugins/self-improve-guard.ts` and
-  `plugins/copylast.ts` for the V2 shape.
+  hook objects silently fail to load. See `plugins/self-improve-guard.ts`,
+  `plugins/copylast.ts` and `plugins/notify-complete.ts` for the V2 shape.
+- **Caelestia integration**: on Caelestia hosts `caelestia.nix` registers a
+  Caelestia theme template (`caelestia-theme.json`) that renders the dynamic
+  Material You palette to `~/.config/opencode/themes/caelestia.json` and sets
+  `cli.theme.name = "caelestia"` (falling back to `stylix` on hosts without
+  Caelestia). The template enables `contrastMode = true` so low-contrast
+  foreground colours are deterministically lightened/darkened to at least WCAG
+  AAA (7:1) against the theme background. `desktop.nix` installs an `opencode`
+  desktop entry (launched via the configured terminal) and hicolor SVG icon;
+  `notifications.nix` installs the `notify-complete` plugin and `libnotify` so
+  primary chat completions send a Caelestia notification with the OpenCode
+  icon.
 - **Custom tools**: V2 no longer scans `~/.config/opencode/tools/`. The module
   generates the `nixos-tools` plugin, which imports every `tools/*.ts` entry
   and registers it through `ctx.tool.transform`.
@@ -105,6 +116,7 @@ activation-time stop would kill the session that is running the rebuild.
 | Option | Default | Description |
 |--------|---------|-------------|
 | `my.programs.opencode.enable` | `false` | Enable opencode |
+| `my.programs.opencode.notifications.enable` | `true` | Notify on primary chat completion via `notify-send` (Caelestia daemon) |
 | `my.programs.opencode.model` | `null` | Active model (`provider/model-id`) |
 | `my.programs.opencode.ollamaModels` | `{}` | Ollama models to register |
 | `my.programs.opencode.ollamaBaseURL` | `http://127.0.0.1:11434/v1` | Ollama endpoint |

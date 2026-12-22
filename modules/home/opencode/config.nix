@@ -583,6 +583,8 @@ in
         pluginFiles = lib.mkDefault ({
           copylast = ./plugins/copylast.ts;
           self-improve-guard = ./plugins/self-improve-guard.ts;
+        } // lib.optionalAttrs cfg.notifications.enable {
+          notify-complete = ./plugins/notify-complete.ts;
         } // lib.optionalAttrs (cfg.tools != { }) {
           # V2 registers custom tools through a plugin (see toolPlugin above).
           nixos-tools = toolPlugin;

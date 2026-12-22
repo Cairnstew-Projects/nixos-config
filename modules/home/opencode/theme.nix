@@ -22,9 +22,10 @@ let
   # follows a scheme switch instead of always claiming to be Catppuccin Mocha.
   # Flake-level option renamed to `my.theming` for namespacing (T1).
   # The generated V1 `defs`+`theme` shape. OpenCode 2 reads cli.json and
-  # ignores tui.json themes; the stylix target still owns the CLI theme there
-  # (modules/nixos/stylix/config.nix keeps `cli.theme.name = "stylix"`), so this
-  # is the TUI/OpenCode-1 view of the same palette.
+  # ignores tui.json themes; hosts without Caelestia keep the stylix CLI theme
+  # (modules/nixos/homeManager/config.nix sets `cli.theme.name = "stylix"`),
+  # while Caelestia hosts switch to the dynamic `caelestia` theme rendered by
+  # caelestia.nix. This remains the TUI/OpenCode-1 view of the same palette.
   generated = {
     "${p.slug}" = {
       defs = {

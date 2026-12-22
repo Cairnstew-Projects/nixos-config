@@ -233,6 +233,26 @@ in
         message = "my.programs.opencode: the self-improve-guard plugin (which enforces the SELF_IMPROVE checkpoint for build+researcher) must be wired in pluginFiles on every host — not gated behind my.programs.goals.enable.";
       }
       {
+        assertion = !cfg.notifications.enable || cfg.pluginFiles ? "notify-complete";
+        message = "my.programs.opencode.notifications.enable = true requires the notify-complete plugin to be wired in pluginFiles.";
+      }
+      {
+        assertion =
+          !(cfg.theme.enable
+            && config.my.programs.caelestia.enable
+            && config.my.programs.caelestia.theme.enable)
+          || config.my.programs.caelestia.theme.templates ? "opencode.json";
+        message = "my.programs.opencode + Caelestia: the OpenCode dynamic theme template must be registered in my.programs.caelestia.theme.templates.";
+      }
+      {
+        assertion =
+          !(cfg.theme.enable
+            && config.my.programs.caelestia.enable
+            && config.my.programs.caelestia.theme.enable)
+          || (config.my.programs.caelestia.theme.templates."opencode.json".contrastMode or false);
+        message = "my.programs.opencode + Caelestia: the OpenCode dynamic theme template must enable contrastMode for readable colours.";
+      }
+      {
         assertion = builtins.isNull cfg.selfImprove.maxCommitsPerSession
           || cfg.selfImprove.maxCommitsPerSession > 0;
         message = "my.programs.opencode.selfImprove.maxCommitsPerSession must be null or a positive int.";
