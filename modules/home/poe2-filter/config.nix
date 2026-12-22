@@ -12,6 +12,7 @@ in
     xdg.desktopEntries.poe2-filter = {
       name = "PoE2-Filter";
       comment = "Path of Exile 2 loot filters and Adaptive Filtering";
+      icon = "applications-games";
       exec = "${cfg.package}/bin/poe2-filter %U";
       categories = [ "Utility" ];
       mimeType = [ "x-scheme-handler/poe2filters" ];

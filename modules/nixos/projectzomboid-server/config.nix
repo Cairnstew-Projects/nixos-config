@@ -283,6 +283,7 @@ in
           xdg.desktopEntries.projectzomboid-viewpoint = {
             name = "Project Zomboid (Viewpoint)";
             comment = "Project Viewpoint Vanilla+ with the ZombieBuddy JVM agent";
+            icon = "applications-games";
             exec = "projectzomboid-viewpoint";
             categories = [ "Game" ];
             terminal = false;

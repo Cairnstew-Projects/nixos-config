@@ -29,6 +29,7 @@ let
         name = "VNC: ${name}";
         exec = "vnc-${name}";
         comment = "Connect to ${c.host}:${toString c.port}";
+        icon = "network-workgroup";
         categories = [ "Network" "RemoteAccess" ];
         terminal = false;
       };
