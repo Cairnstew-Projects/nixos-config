@@ -3507,3 +3507,13 @@ Symptom: the shared `Cairnstew-Projects CI/CD` OIDC key (`sk_f59bb5b6-…`) reje
 Cause: in OpenCode Console, a GitHub Actions OIDC key's trust policy (`Repository`, `Runs from`) is chosen in the Add key flow and cannot be edited afterward; the existing shared key's trust list is immutable through the UI.
 
 Fix: add a new key on the service account via Add key → GitHub Actions, fill `Cairnstew-Projects/nixos-config` (it pins repository ID 979742310 and owner 369559325), choose `Runs from` → `Any branch or tag` (covers branches, tags and in-repo PR workflows), keep Models only, and use the new client ID in the callers. For this repo the key is named `nixos-config CI/CD` with client ID `sk_c1a03323-97c6-48e0-8487-d893d2e63c19`, set in `.github/workflows/opencode-ci.yml:69-70`, `opencode-scheduled.yml:33-34` and `opencode-failure-review.yml:68`. Verified: push gate + smartci probes succeeded on master after the change (run 51406170480).
+
+---
+
+**Caelestia/Quickshell must load Spotify artwork from local `file://` files, never remote `https://` QML `Image` sources (Qt 6.12.0 HTTP/2 SIGSEGV)** (2026-12-23, desktop)
+
+Symptom: after exposing Soloist `mpris:artUrl`, `caelestia.service` crashed repeatedly with SIGSEGV in `QHttp2ProtocolHandler::handleHeadersReceived`/`QHttpHeaderParser::setStatusCode` on the `QNetworkAccessM` thread; each Quickshell restart produced `ERROR cli error: [Errno 32] Broken pipe` for in-flight `spotify ui` commands.
+
+Cause: Qt 6.12.0 segfaults while parsing some remote HTTP/2 image responses (the CVE-2026-95620 fix is already in 6.12.0, so this is a separate 6.12.0 bug). Caelestia's MPRIS `CoverArt`/`PlayerBar` load `Players.getArtUrl` through QML `Image` → Qt network, and the Spotify tab's `TrackList`/`Sidebar` did the same with raw Web API `image_url`s. No `QT_HTTP2_ENABLED` env exists; local caching is the workaround.
+
+Fix: upstream `aa2cf08` adds `spotify_playlist_manager/artwork.py` (`ArtworkCache`: only https `*.scdn.co`/`*.spotifycdn.com`, atomic downloads into `$XDG_CACHE_HOME/spotify-playlist-manager/artwork`, magic-byte sniffing, failure TTL), exposes local `mpris:artUrl` (omitted when caching fails) and local `ui now` `image_url`, adds batched `ui artwork <url>...`, and routes Caelestia Spotify tab images through `Backend.artFor()`. In QML never bind `Image.source` to a raw Spotify URL: pass it through `backend.artFor()` (batched local cache) or MPRIS metadata, and verify `mpris:artUrl` starts with `file://` and no new Quickshell SIGSEGV appears after track changes.
