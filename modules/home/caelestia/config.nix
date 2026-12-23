@@ -13,11 +13,12 @@ let
 
   caelestiaBin = "${cfg.cli.package}/bin/caelestia";
 
-  spotifyAssets = ./assets/spotify;
+  spotifyAssets = cfg.spotify.assets;
 
   # Caelestia's dashboard tab list and dashboard config schema are fixed at
   # build time in the shell package, so the Spotify tab is added by patching
-  # the installed shell tree: drop in Spotify.qml + its `spotify/` helpers and
+  # the installed shell tree: install Spotify.qml + its `spotify/` helpers
+  # (inherited from the upstream spotify-playlist-manager package output) and
   # insert the tab/Component after Media in Content.qml. The backend command
   # injected into Backend.qml is the `spotify` wrapper (env file + cache path).
   shellPackage =
