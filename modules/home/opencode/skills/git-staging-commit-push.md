@@ -514,3 +514,21 @@ gh pr merge <pr-number> --merge --repo Cairnstew-Projects/nixos-config
   check pre-push because it is the local gate that runs nixtests, and keep the
   skip-on-15-Gi-laptop rule. Reproduce a failing suite with
   `nix run .#nixtests-run` (60/61 before the meta.nix fix, 61/61 after).
+
+### 2026-12-23 — workflow table is stale: CI/CD was archived and rebuilt on opencode-ci
+
+- Lesson: this skill's workflow table still lists `smart-ci.yml` and
+  `local-verify.yml` (`modules/home/opencode/skills/git-staging-commit-push.md:199`,
+  `modules/home/opencode/skills/git-staging-commit-push.md:354`), but both were
+  archived under `archive/github-workflows/` and replaced on `master` by the
+  new opencode-ci workflow set: `ci.yml` (static checks, flake metadata,
+  per-host eval, nixtests, aggregate `ci` check), `opencode-ci.yml` (event +
+  dispatch caller), `opencode-scheduled.yml`, `opencode-failure-review.yml`,
+  `upstream-receive.yml`, `release-digest.yml`, `upstream-setup.yml`, plus
+  `.opencode-ci.json`.
+- Fix (record-only; replacing the table is not append-only): read
+  `.github/workflows/ci.yml:1` for the active CI definition; after a push to
+  `master` the `opencode ci` gate job only runs the budget check (no model
+  spend), while PRs also get `opencode / pr-review / review-fix`. The failure
+  sweep is `opencode failure review` (after 24h window / on failed push runs),
+  not `Smart CI`.
