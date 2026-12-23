@@ -3489,3 +3489,11 @@ Symptom: the first `Host Branch Merge` run (restoring the archived branch-per-ho
 Cause: the branch-per-host merge loop needs a token whose actor can open PRs and trigger CI. The repo has an org App (`vars.OPENCODE_CI_APP_ID` + `secrets.OPENCODE_CI_APP_PRIVATE_KEY`, selected for this repo) already used by opencode-ci.
 
 Fix: mint a short-lived installation token in the workflow with `actions/create-github-app-token` and explicit scopes (`permission-contents: write`, `permission-pull-requests: write`, `repositories: ${{ github.event.repository.name }}`) and pass it as `GH_TOKEN` to `tools/ci/host-merge.sh` (see `.github/workflows/host-branch-merge.yml:47-62`). With no required checks in the repo's Main Branch Ruleset (only deletion/non-fast-forward), `gh pr merge --auto --merge` merges immediately after the workflow's own `check-eval.sh` validation, while PR/push CI runs in parallel — the job's eval is the gate, not GitHub required checks. PR #247 created and auto-merged via the App token. Also delete/rotate the stale `GH_TOKEN` repo secret separately.
+
+---
+
+**`gh pr merge --auto` can fail with `Pull request is in unstable status` while PR checks are pending — host-branch merge falls back to a REST merge after validation** (2026-12-23, desktop)
+
+Symptom: a later `Host Branch Merge` run opened PR #249 then failed at `gh pr merge --auto --merge` with `GraphQL: Pull request Pull request is in unstable status (enablePullRequestAutoMerge)` even though `mergeable` was `MERGEABLE`; the PR's check rollup had the workflow's own in-progress/failing check runs, and the first run (#247) only succeeded because it raced ahead of its check runs. Because this repo's Main Branch Ruleset enforces only deletion/non-fast-forward (no required checks), auto-merge has nothing meaningful to wait for anyway.
+
+Fix: keep `--auto --merge` as the first attempt for future rulesets, but on rejection fall back to `gh api -X PUT repos/<repo>/pulls/<n>/merge -f merge_method=merge` (`tools/ci/host-merge.sh:56-62`) after the job's own `tools/ci/check-eval.sh` validation (`host-branch-merge.yml:44`). PR #249 merged through the fallback; CI on the resulting `master` push was green.
