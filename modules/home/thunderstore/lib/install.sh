@@ -77,7 +77,6 @@ fi
 [ -d "$PROFILE_DIR" ] || { echo "install.sh: no profile dir beside $MANIFEST" >&2; exit 3; }
 
 PACK=$(jq -r '.pack.name // "unknown-pack"' "$MANIFEST")
-GAME_LABEL=$(jq -r '.game.label // "unknown-game"' "$MANIFEST")
 GAME_NAME=$(jq -r '.game.displayName // .game.label // "unknown-game"' "$MANIFEST")
 # The ecosystem's appid is authoritative; --appid exists so a pack can be pointed
 # at a different copy of the game (and so it can mirror
@@ -352,7 +351,7 @@ fi
 
 if [ "$PRUNE_ONLY" -eq 0 ]; then
   TAB=$(printf '\t')
-  while IFS="$TAB" read -r dest rel source sha sha_hex mode; do
+  while IFS="$TAB" read -r dest rel _ _ sha_hex mode; do
     [ -n "$rel" ] || continue
     root=$(dest_root "$dest")
     src_path="$PROFILE_DIR/$dest/$rel"
@@ -406,7 +405,7 @@ fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
   log "  dry run:     no changes made"
-  while IFS="$TAB" read -r dest rel src target hex mode; do
+  while IFS="$TAB" read -r dest rel src target _ mode; do
     [ -n "$rel" ] || continue
     root=$(dest_root "$dest")
     log "    write $root/$rel"
@@ -423,7 +422,7 @@ EOF
 fi
 
 if [ "$DRY_RUN" -eq 0 ]; then
-  while IFS="$TAB" read -r dest rel src target hex mode; do
+  while IFS="$TAB" read -r dest rel src target _ mode; do
     [ -n "$rel" ] || continue
     mkdir -p "$(dirname "$target")"
     cp -f -- "$src" "$target"
