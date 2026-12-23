@@ -3449,3 +3449,13 @@ Symptom: after adding the org workflows (`.github/workflows/opencode-ci.yml:69` 
 Cause: the Console credential (`sk_f59bb5b6…`) has a GitHub Actions OIDC trust policy scoped to the repositories/environments already authorized; a newly-onboarded repository is not authorized by creating GitHub environments or setting org secret access. Console's public API docs do not expose trust-policy edits (API key permissions list Service accounts as Read only), so it is a Console UI change (or a new repo-specific service-account credential whose `sk_…` id goes in `opencode-ci.yml`, `opencode-scheduled.yml`, `opencode-failure-review.yml`).
 
 Fix: in opencode.ai/console add `Cairnstew-Projects/nixos-config` to the credential's trusted GitHub workflows/environments (or create a new credential and update the three `oidc-client-id` inputs). GitHub-side checks that do pass without it: `gh workflow run upstream-setup.yml` (App token + `upstream init`/`doctor`), `CI`, and label/var/env setup. The old-workflow `ci-failure` digest issue this triggered (#240) was closed.
+
+---
+
+**Quickshell exposes MPRIS `mpris:trackid` as a `QVariant(QDBusObjectPath, …)` wrapper — `String()` plus an end-anchored regex captures trailing `"))`, breaking rating/current-track lookups** (2026-12-23, desktop)
+
+Symptom: Caelestia's Spotify PlayerBar showed "Not rated yet" for the currently playing track even though `spotify ui now` and `ratings.json` had a rating, and the playlist row for the current track was never highlighted; the track-list ratings themselves rendered fine.
+
+Cause: Quickshell's `MprisPlayer.metadata["mpris:trackid"]` is a `QVariant` wrapping the `QDBusObjectPath`, so `String(...)` yields `QVariant(QDBusObjectPath, QDBusObjectPath("/com/spotify/track/t<id>"))`. The old regex `/\/com\/spotify\/track\/t([^/]+)$/` matched to end-of-string and captured `<id>"))` (25 chars), which never matched a `ratingIndex` key.
+
+Fix: match only Spotify id characters (`/\/com\/spotify\/track\/t([A-Za-z0-9]+)/`) and fall back to the plain-string `xesam:url` (`/\/track\/([A-Za-z0-9]+)/`); upstream `caelestia/spotify/Backend.qml` exposes `trackIdFromMetadata()` used by `PlayerBar.qml` and `Spotify.qml` (dcac880). Verify live with `busctl --user get-property … Metadata` and a Quickshell probe that prints `JSON.stringify(match[1])` (the wrapper is visible in the raw string).
