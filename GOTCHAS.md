@@ -3469,3 +3469,13 @@ Symptom: enabling a smart plan immediately after `soloist ctl shuffle on` deacti
 Cause: `soloist ctl shuffle` returns before the new flag propagates to `ctl now`; plus Soloist's local API only exposes `set_shuffle` (boolean) — Spotify Connect's `set_options` with `context_enhancement: RECOMMENDATION` (real Smart Shuffle) is not implemented. Also, manually queued tracks (`[queue]` in `soloist ctl queue`) play ahead of the playlist context and replaying the playlist context does not remove them.
 
 Fix: gate shuffle-off deactivation on a short `created_at` grace window (upstream `spotify_playlist_manager/shuffle.py`, `SHUFFLE_GRACE_SECONDS=5`), report the applied mode directly instead of re-reading `ctl now`, and implement smart modes locally as a persisted plan in `~/.local/state/spotify-playlist-manager/shuffle-plan.json` that the MPRIS poll loop tops up one track ahead with `soloist ctl add-to-queue` (8b35a28). Soloist's artwork for Caelestia comes from `item.decorations.visual_identity.cover` (size labels), not the `xesam:url` link.
+
+---
+
+**Vendored Flutter package `packages/localsend` needs `runtimeDependencies = [ zlib ]`, and `extraWrapProgramArgs` is eval'd as a single string** (2026-12-23, desktop)
+
+Symptom: LocalSend is installed (desktop file at `/etc/profiles/per-user/seanc/share/applications/LocalSend.desktop`, wrapper at `/etc/profiles/per-user/seanc/bin/localsend_app`) but never opens; launching `localsend_app` exits immediately with `error while loading shared libraries: libz.so.1: cannot open shared object file: No such file or directory`. The wrapper's rpath contains only GTK's pkg-config closure (at-spi2-core, cairo, gdk-pixbuf, glib, gtk+3, harfbuzz, pango) — no zlib.
+
+Cause: `packages/localsend/default.nix` (vendored 1.17.0 Flutter source build) had `buildInputs = [ libayatana-appindicator ]` only. Adding `zlib` to `buildInputs` does **not** fix it — the Flutter Linux/CMake link step rpaths only the libs declared by GTK's pkg-config `Requires`, and zlib is not among them. The Flutter builder's `extraWrapProgramArgs` is `eval`-ed as one string by `dartFixupHook` (`wrapProgram "$f" ${wrapProgramArgs[@]}`), so putting a second `--prefix` on its own line inside the `''` string fails the build with `line 30: --prefix: command not found`.
+
+Fix: declare runtime libs through the Flutter builder's own hook, `runtimeDependencies = [ zlib ];` (`packages/localsend/default.nix:65`) — `dartFixupHook` appends `--suffix LD_LIBRARY_PATH : "<store>/lib"` to the wrapper. Upstream nixpkgs master does the same (`pkgs/by-name/lo/localsend/package.nix` passes `# runtimeDependencies: zlib`). Rebuild (`nix build .#localsend`), then verify by launching the wrapper, not with `ldd` alone.
