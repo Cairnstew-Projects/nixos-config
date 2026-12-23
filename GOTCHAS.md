@@ -3497,3 +3497,13 @@ Fix: mint a short-lived installation token in the workflow with `actions/create-
 Symptom: a later `Host Branch Merge` run opened PR #249 then failed at `gh pr merge --auto --merge` with `GraphQL: Pull request Pull request is in unstable status (enablePullRequestAutoMerge)` even though `mergeable` was `MERGEABLE`; the PR's check rollup had the workflow's own in-progress/failing check runs, and the first run (#247) only succeeded because it raced ahead of its check runs. Because this repo's Main Branch Ruleset enforces only deletion/non-fast-forward (no required checks), auto-merge has nothing meaningful to wait for anyway.
 
 Fix: keep `--auto --merge` as the first attempt for future rulesets, but on rejection fall back to `gh api -X PUT repos/<repo>/pulls/<n>/merge -f merge_method=merge` (`tools/ci/host-merge.sh:56-62`) after the job's own `tools/ci/check-eval.sh` validation (`host-branch-merge.yml:44`). PR #249 merged through the fallback; CI on the resulting `master` push was green.
+
+---
+
+**OpenCode Console OIDC trust is fixed at key creation; use a repo-specific credential for each new repository** (2026-12-23, desktop)
+
+Symptom: the shared `Cairnstew-Projects CI/CD` OIDC key (`sk_f59bb5b6-…`) rejected `nixos-config` with `invalid_grant`; its "Show setup…" trust rule lists only the five original repository IDs, and the key's "Edit…" dialog lets you change only Name/Permissions, not the repository/branch trust.
+
+Cause: in OpenCode Console, a GitHub Actions OIDC key's trust policy (`Repository`, `Runs from`) is chosen in the Add key flow and cannot be edited afterward; the existing shared key's trust list is immutable through the UI.
+
+Fix: add a new key on the service account via Add key → GitHub Actions, fill `Cairnstew-Projects/nixos-config` (it pins repository ID 979742310 and owner 369559325), choose `Runs from` → `Any branch or tag` (covers branches, tags and in-repo PR workflows), keep Models only, and use the new client ID in the callers. For this repo the key is named `nixos-config CI/CD` with client ID `sk_c1a03323-97c6-48e0-8487-d893d2e63c19`, set in `.github/workflows/opencode-ci.yml:69-70`, `opencode-scheduled.yml:33-34` and `opencode-failure-review.yml:68`. Verified: push gate + smartci probes succeeded on master after the change (run 51406170480).
