@@ -66,8 +66,8 @@ jobs:
     with:
       enable-implement: true
       enable-gate-on-push: true
-      oidc-client-id: "sk_f59bb5b6-8a53-4604-86f1-79016403ee75"
-      pr-oidc-client-id: "sk_f59bb5b6-8a53-4604-86f1-79016403ee75"
+      oidc-client-id: "sk_c1a03323-97c6-48e0-8487-d893d2e63c19"
+      pr-oidc-client-id: "sk_c1a03323-97c6-48e0-8487-d893d2e63c19"
       pr-environment: "pr-review"
       setup-python: ""
       setup-uv: false

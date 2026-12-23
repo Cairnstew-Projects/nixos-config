@@ -65,7 +65,7 @@ jobs:
     secrets: inherit
     with:
       since: 24h
-      oidc-client-id: "sk_f59bb5b6-8a53-4604-86f1-79016403ee75"
+      oidc-client-id: "sk_c1a03323-97c6-48e0-8487-d893d2e63c19"
       dry-run: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) || false }}
       triage: ${{ (github.event_name == 'workflow_dispatch' && inputs.triage) || (github.event_name != 'workflow_dispatch') }}
       repair: ${{ (github.event_name == 'workflow_dispatch' && inputs.repair) || (github.event_name != 'workflow_dispatch' && vars.OPENCODE_FAILURE_REPAIR == 'true') }}
