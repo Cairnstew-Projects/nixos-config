@@ -35,7 +35,21 @@
   },
   "failures": {
     "excludeWorkflows": [
-      "opencode-failure-review.yml"
+      "opencode-failure-review.yml",
+      "Smart CI",
+      "Local Verification (act-compatible)",
+      "Format Check",
+      "Full CI (Cron)",
+      "PR Checks",
+      "Module Lint",
+      "Package Check",
+      "Template Validate",
+      "Check Flake Health",
+      "Build and Cache All",
+      "Cleanup Cachix Cache",
+      "Release NixOS ISO/WSL",
+      "Update Flake Inputs",
+      "Merge Per-Host Branch"
     ]
   },
   "smartci": {
