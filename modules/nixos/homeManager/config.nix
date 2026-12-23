@@ -40,6 +40,7 @@ in
     home-manager.backupFileExtension = "backup";
     home-manager.sharedModules = builtins.attrValues self.homeModules ++ [
       inputs.mcp-servers-nix.homeManagerModules.default
+      inputs.spotify-playlist-manager.homeManagerModules.default
     ];
 
     age.secrets = {

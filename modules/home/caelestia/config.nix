@@ -12,10 +12,34 @@ let
   libJson = jsonFormat.generate "caelestia-config.json" settings.libSettings;
 
   caelestiaBin = "${cfg.cli.package}/bin/caelestia";
+
+  spotifyAssets = ./assets/spotify;
+
+  # Caelestia's dashboard tab list and dashboard config schema are fixed at
+  # build time in the shell package, so the Spotify tab is added by patching
+  # the installed shell tree: drop in Spotify.qml + its `spotify/` helpers and
+  # insert the tab/Component after Media in Content.qml. The backend command
+  # injected into Backend.qml is the `spotify` wrapper (env file + cache path).
+  shellPackage =
+    if cfg.spotify.enable then
+      cfg.package.overrideAttrs (old: {
+        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.python3 ];
+
+        postInstall = (old.postInstall or "") + ''
+          install -d $out/share/caelestia-shell/modules/dashboard/spotify
+          install -m 0644 ${spotifyAssets}/Spotify.qml $out/share/caelestia-shell/modules/dashboard/Spotify.qml
+          install -m 0644 ${spotifyAssets}/spotify/*.qml $out/share/caelestia-shell/modules/dashboard/spotify/
+          python3 ${spotifyAssets}/patch_shell.py \
+            $out/share/caelestia-shell/modules/dashboard \
+            ${lib.escapeShellArg cfg.spotify.command}
+        '';
+      })
+    else
+      cfg.package;
 in
 {
   config = lib.mkIf cfg.enable {
-    home.packages = [ cfg.package ] ++ lib.optional cfg.cli.enable cfg.cli.package;
+    home.packages = [ shellPackage ] ++ lib.optional cfg.cli.enable cfg.cli.package;
 
     xdg.configFile."caelestia/shell.json".source = shellJson;
     xdg.configFile."caelestia/config.json".source = libJson;
@@ -85,7 +109,7 @@ in
 
       Service = {
         Type = "exec";
-        ExecStart = "${cfg.package}/bin/caelestia-shell";
+        ExecStart = "${shellPackage}/bin/caelestia-shell";
         Restart = "on-failure";
         RestartSec = "5s";
         TimeoutStopSec = "5s";

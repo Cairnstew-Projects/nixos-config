@@ -14,6 +14,7 @@
     "my.programs.caelestia.notifications"
     "my.programs.caelestia.icons"
     "my.programs.caelestia.ui"
+    "my.programs.caelestia.spotify"
   ];
   expects = [ "flake.config.preferences" ];
   complexity = "medium";

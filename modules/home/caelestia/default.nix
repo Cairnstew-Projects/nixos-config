@@ -7,6 +7,7 @@
     ./notifications.nix
     ./icons.nix
     ./ui.nix
+    ./spotify.nix
     ./config.nix
     ./tests.nix
   ];

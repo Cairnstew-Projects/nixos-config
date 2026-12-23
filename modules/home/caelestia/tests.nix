@@ -29,6 +29,10 @@ in
         message = "my.programs.caelestia.systemd.target must not be empty.";
       }
       {
+        assertion = !cfg.spotify.enable || cfg.spotify.command != "";
+        message = "my.programs.caelestia.spotify.command must not be empty.";
+      }
+      {
         assertion = config.xdg.configFile ? "caelestia/shell.json";
         message = "my.programs.caelestia: expected ~/.config/caelestia/shell.json to be generated.";
       }

@@ -16,7 +16,8 @@ without touching the JSON assembly:
 | `icons.nix` | `my.programs.caelestia.icons` (icon theme package, GTK icon theme, window/workspace/tray icon rules) |
 | `ui.nix` | `my.programs.caelestia.ui` (typed sections for appearance, bar, launcher, dashboard, lock, OSD, services, session, sidebar, utilities, paths, general, …) |
 | `settings.nix` | Pure assembly of `shell.json` / `config.json` / `cli.json` from the submodules + raw overrides |
-| `config.nix` | Writes the JSON files, seeds the dynamic scheme, runs the systemd service |
+| `spotify.nix` | `my.programs.caelestia.spotify` (Spotify dashboard tab: enable + backend command) |
+| `config.nix` | Writes the JSON files, seeds the dynamic scheme, runs the systemd service, patches `caelestia-shell` with the Spotify tab when enabled |
 | `tests.nix` | Assertions |
 
 ## Options
@@ -35,6 +36,8 @@ without touching the JSON assembly:
 | `cli.enable` | bool | `true` | Install the `caelestia` CLI and write `cli.json` |
 | `cli.package` | package | `pkgs.caelestia-cli` | CLI package |
 | `cli.settings` | attrs | `{ }` | Raw CLI settings deep-merged into `~/.config/caelestia/cli.json` |
+| `spotify.enable` | bool | `false` | Patch the shell package with the Spotify dashboard tab (after Media, before Performance) |
+| `spotify.command` | str | `services.spotify-playlist-manager.customClient.package` `spotify` wrapper | Backend executable invoked as `<command> ui <subcommand>` by the tab |
 
 ### `apps`
 
@@ -106,6 +109,19 @@ my.programs.caelestia.ui = {
   ];
 };
 ```
+
+### `spotify` — dashboard tab
+
+`my.programs.caelestia.spotify.enable = true` patches the configured Caelestia
+shell package (via `overrideAttrs`) to install `Spotify.qml` + `spotify/`
+helpers under `share/caelestia-shell/modules/dashboard/`, inserts a **Spotify**
+dashboard tab after **Media** and before **Performance** in `Content.qml`, and
+injects `spotify.command` into the tab backend. The tab browses playlists,
+searches tracks, selects playback, sorts by rating and integrates the 1-10
+rater; it talks to the backend through the JSON `spotify-playlist-manager ui`
+CLI (no web service). Enable the upstream
+`services.spotify-playlist-manager` Home Manager module (and MPRIS bridge) to
+provide the `spotify` wrapper that `spotify.command` defaults to.
 
 ### `theme` and the dynamic theme pointer
 

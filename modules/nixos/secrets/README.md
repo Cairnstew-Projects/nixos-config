@@ -72,6 +72,7 @@ Then add to `secrets-manifest.json`.
 | speed-cd-password | SpeedCD indexer password |
 | squid-htpasswd | Squid proxy basic-auth htpasswd |
 | suwayomi-password | Suwayomi basic-auth password |
+| soloist-api-key | Spotify Soloist API key as `SOLOIST_API_KEY=spak_...` EnvironmentFile content (desktop client replacement) |
 | tailscale-authkey | Tailscale pre-auth key |
 | tailscale-live-key | Tailscale temporary live environment key |
 | tailscale-oauthkey | Tailscale OAuth client secret |

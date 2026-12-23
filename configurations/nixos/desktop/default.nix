@@ -200,12 +200,6 @@
         }
         {
           workspace = "2";
-          command = "spotify";
-          class = "Spotify";
-          silent = true;
-        }
-        {
-          workspace = "2";
           command = "helium";
           class = "helium";
           silent = true;
@@ -1357,6 +1351,22 @@
   # ── Home Manager Extra ───────────────────────────────────────────────────
   my.homeManager.extraConfig = {
     my.programs = {
+      # Client replacement: the proprietary Spotify desktop app is replaced by
+      # the spotify-playlist-manager client (Soloist + web UI + MPRIS). Disable
+      # the Electron `pkgs.spotify` package so its `spotify` binary does not
+      # collide with the replacement wrapper (services.spotify-playlist-manager
+      # below).
+      spotify.enable = false;
+
+      # Prefer the new MPRIS bridge (only on the bus while Spotify is
+      # playing/paused) in Caelestia's media card/bar.
+      caelestia.ui.services.defaultPlayer = "Spotify";
+
+      # Integrated Spotify dashboard tab (after Media, before Performance):
+      # playlists/search/playback plus the 1-10 rater, calling the `spotify`
+      # wrapper's JSON `ui` surface (no web server).
+      caelestia.spotify.enable = true;
+
       # F10-desktop: discord/obsidian/thunderbird/vscode already mkDefault'd by
       # homeProfiles.desktop (profiles/home/config.nix:26-38) — only genuinely per-host
       # extras kept below. localsend/whatsapp-electron/youtube-music + direnv spotify
@@ -1500,6 +1510,43 @@
     # enable there too.
     my.services.mailFilter = {
       enable = true;
+    };
+
+    # ── Spotify client replacement (upstream spotify-playlist-manager) ───────
+    # Soloist playback + Caelestia Spotify tab + MPRIS bridge. Credentials
+    # live in a 0600 runtime env file (copied from the project .env, never in
+    # the Nix store); the Spotify token cache is the shared
+    # ~/.cache/spotify-playlist-manager/token.
+    #
+    # Soloist setup:
+    #   - binary: ~/.local/bin/soloist (official x86_64 build; NOT vendored by
+    #     Nix, builds expire after 90 days — refresh from the downloads page);
+    #   - API key: the agenix secret `soloist-api-key` (manifest entry scope
+    #     main, hosts desktop) holds `SOLOIST_API_KEY=spak_...` and is loaded
+    #     via EnvironmentFile. Create/rotate it with:
+    #       echo "SOLOIST_API_KEY=spak_..." | agenix-manager new --name ... --stdin
+    #     (or `nix develop .#secrets` -> agenix-manager encrypt soloist-api-key).
+    services.spotify-playlist-manager = {
+      enable = true;
+      envFile = "/home/${flake.config.me.username}/.config/spotify-playlist-manager/env";
+      # The NiceGUI web service is intentionally disabled; the Caelestia
+      # dashboard tab drives the JSON `ui` CLI directly.
+      web.enable = false;
+      mpris = {
+        enable = true;
+        backend = "auto";
+        identity = "Spotify";
+      };
+      soloist = {
+        enable = true;
+        binary = "/home/${flake.config.me.username}/.local/bin/soloist";
+        deviceName = "Spm-Soloist";
+        apiKeyFile = config.age.secrets."soloist-api-key".path;
+      };
+      customClient = {
+        enable = true;
+        desktopEntry.enable = true;
+      };
     };
   };
 
