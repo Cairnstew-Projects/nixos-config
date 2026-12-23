@@ -3429,3 +3429,23 @@ Symptom: after a reboot `soloist ctl status` says `logged in: no` and `soloist c
 Cause: `After=network-online.target` in a systemd **user** unit does not wait for system NetworkManager/DNS. On the 12:04 reboot the user service started at `12:04:17`, Soloist tried login at `12:04:18` before DNS worked, and Soloist kept running logged out without retrying (the first 11:09 boot hit the same race and only recovered when the daemon was later restarted). `soloist_reachable()` correctly reports false for a not-logged-in daemon, so the MPRIS auto wrapper cannot switch to it.
 
 Fix: upstream `nix/soloist-prestart.nix` creates the data/cache dirs and waits up to 60 s for `accounts.spotify.com` to resolve before `ExecStart`; Home Manager and NixOS services use it as `ExecStartPre` and systemd's `Restart=on-failure` retries if DNS is still down (spotify-playlist-manager 4a1bc51). The MPRIS auto backend also wakes every 5 s while on the stopped Web API fallback to re-probe Soloist and switches within seconds once login succeeds (7320a0e; pinned by flake.lock 75449b67). Verify a boot has `ExecStartPre=…/spotify-soloist-prestart` in `systemctl --user cat spotify-soloist` and the journal logs `logged in as …` without a manual restart.
+
+---
+
+**`nix flake check --no-build` fails on a fresh CI runner — `modules/home/helium/tests.nix` reads the unfree `widevine-cdm` manifest at eval time** (2026-12-23, desktop)
+
+Symptom: the new `CI` `flake + host eval` job failed at `.github/workflows/ci.yml:95` with `error: path '/nix/store/…-widevine-cdm-4.10.3112.0.drv' is not valid` while evaluating the helium assertion `builtins.pathExists widevineManifest` (`modules/home/helium/tests.nix:81`, manifest at `modules/home/helium/tests.nix:14`). Passes locally because the laptop store already has `widevine-cdm` built.
+
+Cause: `widevineManifest` is `${cfg.widevine.package}/.../manifest.json` and `builtins.readFile`/`pathExists` force realisation of that derivation during evaluation; `--no-build` forbids the realise, so the check fails on any runner whose store lacks the unfree CDM. Plain `nix eval` without `--no-build` realises lazily and succeeds (all six hosts evaluated in ~2m37s on ubuntu-latest).
+
+Fix: don't run `nix flake check --no-build` in CI (it is environment-dependent by design); use `nix flake metadata` plus per-host `nix eval --raw ".#nixosConfigurations.<host>.config.system.build.toplevel.drvPath"` as in `.github/workflows/ci.yml:95-103` (same pattern for opencode-ci `checks`). `nix flake check --no-build` still passes on a machine that has widevine-cdm in the store (`just check`).
+
+---
+
+**opencode-ci: GitHub-side onboarding is not enough — Console OIDC token exchange returns `invalid_grant` until the repository is in the service-account trust policy** (2026-12-23, desktop)
+
+Symptom: after adding the org workflows (`.github/workflows/opencode-ci.yml:69` with the shared client id `sk_f59bb5b6-8a53-4604-86f1-79016403ee75`), `production`/`pr-review` environments, repo variables, labels, org App var/secret repo access and the `repo-connect.toml` subscriber entry, both `opencode ci` runs failed at the usage gate with `opencode-ci: https://opencode.ai/console/auth/oauth/token returned HTTP 400: {"_tag":"OAuthTokenError","error":"invalid_grant",…}` — while `opencode-ci`, `researcher-python` and `tickerkit` PR runs succeed with the same client id.
+
+Cause: the Console credential (`sk_f59bb5b6…`) has a GitHub Actions OIDC trust policy scoped to the repositories/environments already authorized; a newly-onboarded repository is not authorized by creating GitHub environments or setting org secret access. Console's public API docs do not expose trust-policy edits (API key permissions list Service accounts as Read only), so it is a Console UI change (or a new repo-specific service-account credential whose `sk_…` id goes in `opencode-ci.yml`, `opencode-scheduled.yml`, `opencode-failure-review.yml`).
+
+Fix: in opencode.ai/console add `Cairnstew-Projects/nixos-config` to the credential's trusted GitHub workflows/environments (or create a new credential and update the three `oidc-client-id` inputs). GitHub-side checks that do pass without it: `gh workflow run upstream-setup.yml` (App token + `upstream init`/`doctor`), `CI`, and label/var/env setup. The old-workflow `ci-failure` digest issue this triggered (#240) was closed.
