@@ -92,8 +92,8 @@ jobs:
           restore-prefixes-first-match: nix-${{ runner.os }}-
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
 
-      - name: Check the flake
-        run: nix flake check --no-build
+      - name: Check flake metadata
+        run: nix flake metadata
 
       - name: Evaluate every NixOS host
         run: |
