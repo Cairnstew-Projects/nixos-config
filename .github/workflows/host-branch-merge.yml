@@ -16,8 +16,7 @@ on:
         options: [desktop, laptop, server, wsl, minimal, oracle]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: host-merge-${{ inputs.host || github.ref_name }}
@@ -30,7 +29,6 @@ jobs:
     timeout-minutes: 30
     env:
       HOST: ${{ inputs.host || github.ref_name }}
-      GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout host branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,7 +44,19 @@ jobs:
       - name: Validate host configuration
         run: bash tools/ci/check-eval.sh "$HOST"
 
+      - name: Mint merge token
+        id: app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.OPENCODE_CI_APP_ID }}
+          private-key: ${{ secrets.OPENCODE_CI_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Open/update merge PR and enable auto-merge
         env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: bash tools/ci/host-merge.sh "$HOST"
