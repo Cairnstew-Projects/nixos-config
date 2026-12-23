@@ -1,8 +1,10 @@
 # CI Custom Actions Proposal — deterministic + opencode
 
 **Date:** 2026-12-23
-**Status:** Proposal only — nothing in this document is implemented. No
-`.github/actions/`, `prompts/`, or new workflow files were added in this pass.
+**Status:** Phase 1 implemented — D1–D4 (`setup-nix`, `check-format`,
+`check-eval`, `check-nixtests`) and D12 (`host-branch-merge`) landed via
+PR #247 and `CI` is green on `master`. Phases 2–4 remain proposals; no
+opencode action has been implemented yet (Console OIDC trust still pending).
 
 ## Current baseline
 
