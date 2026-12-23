@@ -3,8 +3,10 @@
 **Date:** 2026-12-23
 **Status:** Phase 1 implemented — D1–D4 (`setup-nix`, `check-format`,
 `check-eval`, `check-nixtests`) and D12 (`host-branch-merge`) landed via
-PR #247 and `CI` is green on `master`. Phases 2–4 remain proposals; no
-opencode action has been implemented yet (Console OIDC trust still pending).
+PR #247 and `CI` is green on `master`. The repo now has its own OpenCode
+Console OIDC credential (`nixos-config CI/CD`, client id `sk_c1a03323-…`),
+verified by a green push gate. Phases 2–4 remain proposals; no opencode
+action has been implemented yet.
 
 ## Current baseline
 
