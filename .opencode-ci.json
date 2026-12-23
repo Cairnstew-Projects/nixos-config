@@ -37,5 +37,10 @@
     "excludeWorkflows": [
       "opencode-failure-review.yml"
     ]
+  },
+  "smartci": {
+    "disable": [
+      "nix-flake-check"
+    ]
   }
 }

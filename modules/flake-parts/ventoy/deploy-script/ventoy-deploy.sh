@@ -50,7 +50,7 @@ do_info() {
 
 wizard_install() {
   local dev="$1"
-  local info model size
+  local model size
 
   model=$(lsblk -dno MODEL "$dev" 2>/dev/null || echo "unknown")
   size=$(lsblk -dno SIZE "$dev" 2>/dev/null || echo "unknown")
