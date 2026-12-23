@@ -3429,3 +3429,53 @@ Symptom: after a reboot `soloist ctl status` says `logged in: no` and `soloist c
 Cause: `After=network-online.target` in a systemd **user** unit does not wait for system NetworkManager/DNS. On the 12:04 reboot the user service started at `12:04:17`, Soloist tried login at `12:04:18` before DNS worked, and Soloist kept running logged out without retrying (the first 11:09 boot hit the same race and only recovered when the daemon was later restarted). `soloist_reachable()` correctly reports false for a not-logged-in daemon, so the MPRIS auto wrapper cannot switch to it.
 
 Fix: upstream `nix/soloist-prestart.nix` creates the data/cache dirs and waits up to 60 s for `accounts.spotify.com` to resolve before `ExecStart`; Home Manager and NixOS services use it as `ExecStartPre` and systemd's `Restart=on-failure` retries if DNS is still down (spotify-playlist-manager 4a1bc51). The MPRIS auto backend also wakes every 5 s while on the stopped Web API fallback to re-probe Soloist and switches within seconds once login succeeds (7320a0e; pinned by flake.lock 75449b67). Verify a boot has `ExecStartPre=…/spotify-soloist-prestart` in `systemctl --user cat spotify-soloist` and the journal logs `logged in as …` without a manual restart.
+
+---
+
+**`nix flake check --no-build` fails on a fresh CI runner — `modules/home/helium/tests.nix` reads the unfree `widevine-cdm` manifest at eval time** (2026-12-23, desktop)
+
+Symptom: the new `CI` `flake + host eval` job failed at `.github/workflows/ci.yml:95` with `error: path '/nix/store/…-widevine-cdm-4.10.3112.0.drv' is not valid` while evaluating the helium assertion `builtins.pathExists widevineManifest` (`modules/home/helium/tests.nix:81`, manifest at `modules/home/helium/tests.nix:14`). Passes locally because the laptop store already has `widevine-cdm` built.
+
+Cause: `widevineManifest` is `${cfg.widevine.package}/.../manifest.json` and `builtins.readFile`/`pathExists` force realisation of that derivation during evaluation; `--no-build` forbids the realise, so the check fails on any runner whose store lacks the unfree CDM. Plain `nix eval` without `--no-build` realises lazily and succeeds (all six hosts evaluated in ~2m37s on ubuntu-latest).
+
+Fix: don't run `nix flake check --no-build` in CI (it is environment-dependent by design); use `nix flake metadata` plus per-host `nix eval --raw ".#nixosConfigurations.<host>.config.system.build.toplevel.drvPath"` as in `.github/workflows/ci.yml:95-103` (same pattern for opencode-ci `checks`). `nix flake check --no-build` still passes on a machine that has widevine-cdm in the store (`just check`).
+
+---
+
+**opencode-ci: GitHub-side onboarding is not enough — Console OIDC token exchange returns `invalid_grant` until the repository is in the service-account trust policy** (2026-12-23, desktop)
+
+Symptom: after adding the org workflows (`.github/workflows/opencode-ci.yml:69` with the shared client id `sk_f59bb5b6-8a53-4604-86f1-79016403ee75`), `production`/`pr-review` environments, repo variables, labels, org App var/secret repo access and the `repo-connect.toml` subscriber entry, both `opencode ci` runs failed at the usage gate with `opencode-ci: https://opencode.ai/console/auth/oauth/token returned HTTP 400: {"_tag":"OAuthTokenError","error":"invalid_grant",…}` — while `opencode-ci`, `researcher-python` and `tickerkit` PR runs succeed with the same client id.
+
+Cause: the Console credential (`sk_f59bb5b6…`) has a GitHub Actions OIDC trust policy scoped to the repositories/environments already authorized; a newly-onboarded repository is not authorized by creating GitHub environments or setting org secret access. Console's public API docs do not expose trust-policy edits (API key permissions list Service accounts as Read only), so it is a Console UI change (or a new repo-specific service-account credential whose `sk_…` id goes in `opencode-ci.yml`, `opencode-scheduled.yml`, `opencode-failure-review.yml`).
+
+Fix: in opencode.ai/console add `Cairnstew-Projects/nixos-config` to the credential's trusted GitHub workflows/environments (or create a new credential and update the three `oidc-client-id` inputs). GitHub-side checks that do pass without it: `gh workflow run upstream-setup.yml` (App token + `upstream init`/`doctor`), `CI`, and label/var/env setup. The old-workflow `ci-failure` digest issue this triggered (#240) was closed.
+
+---
+
+**Quickshell exposes MPRIS `mpris:trackid` as a `QVariant(QDBusObjectPath, …)` wrapper — `String()` plus an end-anchored regex captures trailing `"))`, breaking rating/current-track lookups** (2026-12-23, desktop)
+
+Symptom: Caelestia's Spotify PlayerBar showed "Not rated yet" for the currently playing track even though `spotify ui now` and `ratings.json` had a rating, and the playlist row for the current track was never highlighted; the track-list ratings themselves rendered fine.
+
+Cause: Quickshell's `MprisPlayer.metadata["mpris:trackid"]` is a `QVariant` wrapping the `QDBusObjectPath`, so `String(...)` yields `QVariant(QDBusObjectPath, QDBusObjectPath("/com/spotify/track/t<id>"))`. The old regex `/\/com\/spotify\/track\/t([^/]+)$/` matched to end-of-string and captured `<id>"))` (25 chars), which never matched a `ratingIndex` key.
+
+Fix: match only Spotify id characters (`/\/com\/spotify\/track\/t([A-Za-z0-9]+)/`) and fall back to the plain-string `xesam:url` (`/\/track\/([A-Za-z0-9]+)/`); upstream `caelestia/spotify/Backend.qml` exposes `trackIdFromMetadata()` used by `PlayerBar.qml` and `Spotify.qml` (dcac880). Verify live with `busctl --user get-property … Metadata` and a Quickshell probe that prints `JSON.stringify(match[1])` (the wrapper is visible in the raw string).
+
+---
+
+**Spotify Soloist `ctl shuffle` is async, its WS API cannot toggle Smart Shuffle, and `add-to-queue` items survive playlist replay** (2026-12-23, desktop)
+
+Symptom: enabling a smart plan immediately after `soloist ctl shuffle on` deactivated itself on the next 1 s tick (`shuffle.deactivated reason=shuffle_disabled`), and `soloist ctl now --json` right after `shuffle off` still reported `true`.
+
+Cause: `soloist ctl shuffle` returns before the new flag propagates to `ctl now`; plus Soloist's local API only exposes `set_shuffle` (boolean) — Spotify Connect's `set_options` with `context_enhancement: RECOMMENDATION` (real Smart Shuffle) is not implemented. Also, manually queued tracks (`[queue]` in `soloist ctl queue`) play ahead of the playlist context and replaying the playlist context does not remove them.
+
+Fix: gate shuffle-off deactivation on a short `created_at` grace window (upstream `spotify_playlist_manager/shuffle.py`, `SHUFFLE_GRACE_SECONDS=5`), report the applied mode directly instead of re-reading `ctl now`, and implement smart modes locally as a persisted plan in `~/.local/state/spotify-playlist-manager/shuffle-plan.json` that the MPRIS poll loop tops up one track ahead with `soloist ctl add-to-queue` (8b35a28). Soloist's artwork for Caelestia comes from `item.decorations.visual_identity.cover` (size labels), not the `xesam:url` link.
+
+---
+
+**Vendored Flutter package `packages/localsend` needs `runtimeDependencies = [ zlib ]`, and `extraWrapProgramArgs` is eval'd as a single string** (2026-12-23, desktop)
+
+Symptom: LocalSend is installed (desktop file at `/etc/profiles/per-user/seanc/share/applications/LocalSend.desktop`, wrapper at `/etc/profiles/per-user/seanc/bin/localsend_app`) but never opens; launching `localsend_app` exits immediately with `error while loading shared libraries: libz.so.1: cannot open shared object file: No such file or directory`. The wrapper's rpath contains only GTK's pkg-config closure (at-spi2-core, cairo, gdk-pixbuf, glib, gtk+3, harfbuzz, pango) — no zlib.
+
+Cause: `packages/localsend/default.nix` (vendored 1.17.0 Flutter source build) had `buildInputs = [ libayatana-appindicator ]` only. Adding `zlib` to `buildInputs` does **not** fix it — the Flutter Linux/CMake link step rpaths only the libs declared by GTK's pkg-config `Requires`, and zlib is not among them. The Flutter builder's `extraWrapProgramArgs` is `eval`-ed as one string by `dartFixupHook` (`wrapProgram "$f" ${wrapProgramArgs[@]}`), so putting a second `--prefix` on its own line inside the `''` string fails the build with `line 30: --prefix: command not found`.
+
+Fix: declare runtime libs through the Flutter builder's own hook, `runtimeDependencies = [ zlib ];` (`packages/localsend/default.nix:65`) — `dartFixupHook` appends `--suffix LD_LIBRARY_PATH : "<store>/lib"` to the wrapper. Upstream nixpkgs master does the same (`pkgs/by-name/lo/localsend/package.nix` passes `# runtimeDependencies: zlib`). Rebuild (`nix build .#localsend`), then verify by launching the wrapper, not with `ldd` alone.

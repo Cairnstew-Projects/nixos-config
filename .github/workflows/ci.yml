@@ -26,12 +26,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  NIX_CONFIG: |
-    experimental-features = nix-command flakes
-    accept-flake-config = false
-    warn-dirty = false
-
 jobs:
   static:
     name: static checks
@@ -43,30 +37,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nix
-        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Setup Nix
+        uses: ./.github/actions/setup-nix
         with:
-          github_access_token: ${{ github.token }}
-          extra_nix_config: ${{ env.NIX_CONFIG }}
+          cache: "false"
 
       - name: Lint workflows
         run: nix shell nixpkgs#actionlint --command actionlint
 
       - name: Check Nix formatting
-        run: |
-          nix build .#formatter.x86_64-linux --out-link /tmp/nix-fmt-result
-          failed=0
-          while IFS= read -r -d '' file; do
-            if ! /tmp/nix-fmt-result/bin/nixpkgs-fmt --check "$file" 2>/dev/null; then
-              echo "  ✗ $file"
-              failed=1
-            fi
-          done < <(find . -name '*.nix' -not -path './.git/*' -not -path './result*' -not -path './templates/*' -print0)
-          if [ "$failed" = 1 ]; then
-            echo "Run 'nix fmt' locally to fix formatting issues"
-            exit 1
-          fi
-          echo "All Nix files are formatted"
+        uses: ./.github/actions/check-format
 
   flake:
     name: flake + host eval
@@ -79,28 +59,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nix
-        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Setup Nix
+        uses: ./.github/actions/setup-nix
         with:
-          github_access_token: ${{ github.token }}
-          extra_nix_config: ${{ env.NIX_CONFIG }}
-
-      - name: Restore/save the Nix store
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+          cache: "true"
+          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
 
       - name: Check flake metadata
         run: nix flake metadata
 
       - name: Evaluate every NixOS host
-        run: |
-          for host in desktop laptop minimal oracle server wsl; do
-            echo "→ $host"
-            nix eval --raw ".#nixosConfigurations.$host.config.system.build.toplevel.drvPath" > /dev/null
-          done
+        uses: ./.github/actions/check-eval
 
   tests:
     name: nixtests
@@ -113,21 +82,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nix
-        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Setup Nix
+        uses: ./.github/actions/setup-nix
         with:
-          github_access_token: ${{ github.token }}
-          extra_nix_config: ${{ env.NIX_CONFIG }}
-
-      - name: Restore/save the Nix store
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+          cache: "true"
+          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
 
       - name: Run nixtest suites
-        run: nix run .#nixtests-run
+        uses: ./.github/actions/check-nixtests
 
   # Single, stable status check for branch protection. It also fails when a
   # required job was skipped because an earlier one failed.

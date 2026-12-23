@@ -900,3 +900,22 @@ style tool/skill/command injection from flake inputs.
   fail on the missing `-W` path, and the branch-per-host auto-merge loop
   (`merge-per-host.yml`, archived) no longer runs.
 
+
+### 2026-12-23 — CI/CD rebuilt on opencode-ci; workflow names changed, stale refs remain
+- Lesson: the fresh CI/CD landed (commit `936cf946`, merged to `master` via PR
+  #239): `.github/workflows/{ci.yml,opencode-ci.yml,opencode-scheduled.yml,opencode-failure-review.yml,release-digest.yml,upstream-receive.yml,upstream-setup.yml}`
+  plus `.opencode-ci.json`. `CI` is green on `master` (static checks, flake +
+  per-host eval, nixtests). This session's onboarding also created the
+  `production`/`pr-review` environments, repo variables, upstream/failure
+  labels, org App var/secret repo access, and an opencode-ci
+  `repo-connect.toml` subscriber PR (#105, auto-merged).
+- Fix: the earlier entry's re-point work is still open — `act.nix`/`justfile`
+  still target `.github/workflows/local-verify.yml`
+  (`modules/flake-parts/act.nix:31`, `justfile:251`),
+  `git-staging-commit-push.md` still lists `smart-ci.yml`/`local-verify.yml`
+  (`modules/home/opencode/skills/git-staging-commit-push.md:199`), and the §8
+  `ci.yml matrix` wording (`AGENTS.md:409`) no longer matches `ci.yml` (it
+  evaluates all six hosts in a loop, `.github/workflows/ci.yml:98`). Until
+  the workflows are re-pointed, trust the new workflow files, not the old
+  names. The rebuild's two behavioural traps (widevine IFD + `--no-build`, and
+  opencode-ci Console OIDC `invalid_grant` for new repos) are in `GOTCHAS.md`.

@@ -19,6 +19,7 @@
 , copyDesktopItems
 , nixosTests
 , libayatana-appindicator
+, zlib
 , undmg
 , makeBinaryWrapper
 ,
@@ -57,6 +58,11 @@ let
     ];
 
     buildInputs = [ libayatana-appindicator ];
+
+    # libflutter_linux_gtk.so links libz at runtime, but it is not pulled in
+    # via GTK's pkg-config so it is missing from the rpath -> dartFixupHook
+    # appends it to the wrapper's LD_LIBRARY_PATH.
+    runtimeDependencies = [ zlib ];
 
     postInstall = ''
       for s in 32 128 256 512; do
