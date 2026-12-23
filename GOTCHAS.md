@@ -3373,3 +3373,21 @@ Symptom: while adding `poe2Filter.enable` to `configurations/nixos/desktop/defau
 Cause: the "stage explicit paths" advice only separates sessions at file granularity; a shared checkout lets two sessions edit the same tracked file, and `git add <path>` stages every hunk in the working tree, not just yours.
 
 Fix: when a touched file already shows foreign hunks, stage just yours — save `git diff -- <file>` to a patch, split on `^@@`, keep the hunks whose removed/added content matches your change, and run `git apply --cached /tmp/your.patch`; then check `git diff --cached --stat` / `git diff --cached -- <file>` shows only your lines before committing (path-limited `git commit -- <file>` after staging still works, or plain `git commit` with the rest untouched). Leave the other session's hunks unstaged in the working tree — do not `git checkout` or revert them.
+
+**home-manager renders a list-valued `Service.ExecStart` as repeated `ExecStart=` lines — systemd rejects the unit and HM activation fails with `Error switching systemd units`** (2026-12-23, desktop)
+
+Symptom: after wiring `inputs.spotify-playlist-manager.homeManagerModules.default` (`modules/nixos/homeManager/config.nix:43`) and enabling `services.spotify-playlist-manager` (`configurations/nixos/desktop/default.nix:1525`), `nixos-rebuild switch` built fine but home-manager activation died: `hm-activate-seanc: Error switching systemd units … Failed to start unit spotify-playlist-manager-mpris.service … BadUnitSetting`, and the generated `~/.config/systemd/user/spotify-*.service` had one `ExecStart=` (and `ExecStartPre=`) line per argv token (`ExecStart=…/spotify-playlist-manager`, `ExecStart=web`, `ExecStart=--host`, …) → `Service has more than one ExecStart= setting, which is only allowed for Type=oneshot services`.
+
+Cause: the HM systemd module renders a Nix **list** value as repeated `Key=` lines (valid only for repeatable directives); `ExecStart=`/`ExecStartPre=` take one command-line string per setting, so an argv list must be joined before assigning. The upstream module passed argv lists directly (a token list in `ExecStartPre` also became separate commands `mkdir`, `-p`, …).
+
+Fix: join the argv into one quoted line — `lib.concatMapStringsSep " " (a: if builtins.isAttrs a then a.raw else lib.escapeShellArg a) argv`. systemd accepts single-quote quoting (verified with `systemd-run --user -p "ExecStart=/bin/sh -c … 'hello world'"`: one arg received), and leave `${VAR}` tokens unquoted (e.g. `{ raw = "\${SOLOIST_API_KEY}"; }`) so systemd still expands them. Fixed upstream (spotify-playlist-manager f69d734) then re-pinned. Verify before pushing: `nix build --no-link --print-out-paths .#nixosConfigurations.<host>.config.home-manager.users.<user>.home-files` and grep the unit's `ExecStart=` lines — one line, properly quoted.
+
+---
+
+**A guidance-file append whose block omits the final newline leaves the file newline-less and makes the NEXT self-improve-commit.sh append fail "not pure insertion"** (2026-12-23, desktop)
+
+Symptom: appending a new entry to `GOTCHAS.md` with `tools/self-improve-commit.sh` was refused with `diff for GOTCHAS.md is not pure insertion (contains deletions)`, even though only text had been added. `git diff --cached -- GOTCHAS.md` showed the old last line as `-Fix: …` plus `\ No newline at end of file` — Guard 3 matches `^-[^-]`, so the re-added last line counts as a deletion. The cause was the previous append (commit d0655d98, `Self-Improve: gotchas-same-file-hunks`) which ended without a trailing newline (HEAD:GOTCHAS.md had `ends newline: False`).
+
+Fix: end every appended block with a newline. When the file is already newline-less, first restore it with a normal path-limited commit (`git commit -m "[docs] restore trailing newline in GOTCHAS.md" -- GOTCHAS.md`, commit 77bd03ab), then re-append through the helper — do not bypass Guard 3.
+
+---
