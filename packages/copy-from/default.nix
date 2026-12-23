@@ -36,7 +36,7 @@ writeShellApplication {
         0 = copied
         1 = usage/backend error or SSH fetch failed
     '';
-    homepage = "https://github.com/Cairnstew/nixos-config";
+    homepage = "https://github.com/Cairnstew-Projects/nixos-config";
     license = "MIT";
     mainProgram = "copy-from";
   };

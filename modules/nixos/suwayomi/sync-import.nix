@@ -39,7 +39,7 @@ in
             # 1. Pull latest from git (same auth pattern as export)
             if [ -f "${exportCfg.secretPath}" ] && [ -x "${pkgs.git}/bin/git" ]; then
               GIT_TOKEN=$(cat "${exportCfg.secretPath}")
-              git -c safe.directory="$REPO" -C "$REPO" pull "https://oauth2:''${GIT_TOKEN}@github.com/Cairnstew/nixos-config.git" master --ff-only 2>&1 | \
+              git -c safe.directory="$REPO" -C "$REPO" pull "https://oauth2:''${GIT_TOKEN}@github.com/Cairnstew-Projects/nixos-config.git" master --ff-only 2>&1 | \
                 ${pkgs.systemd}/bin/systemd-cat -t suwayomi-sync-import -p info || true
             else
               git -c safe.directory="$REPO" -C "$REPO" pull --ff-only 2>&1 | \

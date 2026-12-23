@@ -431,7 +431,7 @@ in
       repos.nix-config = {
         # URL for the upstream repository
         # Override when: Using a fork or different remote
-        url = lib.mkDefault "https://github.com/Cairnstew/nixos-config.git";
+        url = lib.mkDefault "https://github.com/Cairnstew-Projects/nixos-config.git";
 
         # Local path where repo is cloned
         # Override when: Different home directory structure

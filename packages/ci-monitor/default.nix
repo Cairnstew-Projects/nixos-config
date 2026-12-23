@@ -79,7 +79,7 @@ writeShellApplication {
     fi
 
     if [ -z "$REPO" ]; then
-      echo '{"error":"repo_detection_failed","message":"Could not detect repo from git remote. Pass --repo explicitly (e.g. Cairnstew/nixos-config)."}'
+      echo '{"error":"repo_detection_failed","message":"Could not detect repo from git remote. Pass --repo explicitly (e.g. Cairnstew-Projects/nixos-config)."}'
       exit 1
     fi
 

@@ -163,7 +163,7 @@ The tool matches runs by commit SHA, not "latest run on branch," to avoid pickin
   neither the remote nor `HEAD` is visible. That burns two calls before every
   watch.
 - Fix: when watching from the agent (not a shell in the repo), pass **both**
-  `repo` (e.g. `"Cairnstew/nixos-config"`) and `run_id` (from
+  `repo` (e.g. `"Cairnstew-Projects/nixos-config"`) and `run_id` (from
   `gh run list --branch=<branch> --limit=5`), never rely on auto-detection. The
   plain-shell fallback that worked immediately:
   `gh run watch <run-id> --exit-status` inside the checkout. The `ci-monitor`

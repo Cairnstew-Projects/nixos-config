@@ -163,7 +163,7 @@ export default {
     repo: {
       type: "string",
       description:
-        "Owner/repo (e.g. Cairnstew/nixos-config). Auto-detected from git remote if omitted.",
+        "Owner/repo (e.g. Cairnstew-Projects/nixos-config). Auto-detected from git remote if omitted.",
     },
     timeout: {
       type: "string",
@@ -191,7 +191,7 @@ export default {
           {
             error: "repo_detection_failed",
             message:
-              "Could not detect repo from git remote. Pass 'repo' explicitly (e.g. Cairnstew/nixos-config).",
+              "Could not detect repo from git remote. Pass 'repo' explicitly (e.g. Cairnstew-Projects/nixos-config).",
           },
           null,
           2,
