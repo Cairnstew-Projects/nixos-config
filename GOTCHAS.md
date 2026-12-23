@@ -3459,3 +3459,13 @@ Symptom: Caelestia's Spotify PlayerBar showed "Not rated yet" for the currently 
 Cause: Quickshell's `MprisPlayer.metadata["mpris:trackid"]` is a `QVariant` wrapping the `QDBusObjectPath`, so `String(...)` yields `QVariant(QDBusObjectPath, QDBusObjectPath("/com/spotify/track/t<id>"))`. The old regex `/\/com\/spotify\/track\/t([^/]+)$/` matched to end-of-string and captured `<id>"))` (25 chars), which never matched a `ratingIndex` key.
 
 Fix: match only Spotify id characters (`/\/com\/spotify\/track\/t([A-Za-z0-9]+)/`) and fall back to the plain-string `xesam:url` (`/\/track\/([A-Za-z0-9]+)/`); upstream `caelestia/spotify/Backend.qml` exposes `trackIdFromMetadata()` used by `PlayerBar.qml` and `Spotify.qml` (dcac880). Verify live with `busctl --user get-property … Metadata` and a Quickshell probe that prints `JSON.stringify(match[1])` (the wrapper is visible in the raw string).
+
+---
+
+**Spotify Soloist `ctl shuffle` is async, its WS API cannot toggle Smart Shuffle, and `add-to-queue` items survive playlist replay** (2026-12-23, desktop)
+
+Symptom: enabling a smart plan immediately after `soloist ctl shuffle on` deactivated itself on the next 1 s tick (`shuffle.deactivated reason=shuffle_disabled`), and `soloist ctl now --json` right after `shuffle off` still reported `true`.
+
+Cause: `soloist ctl shuffle` returns before the new flag propagates to `ctl now`; plus Soloist's local API only exposes `set_shuffle` (boolean) — Spotify Connect's `set_options` with `context_enhancement: RECOMMENDATION` (real Smart Shuffle) is not implemented. Also, manually queued tracks (`[queue]` in `soloist ctl queue`) play ahead of the playlist context and replaying the playlist context does not remove them.
+
+Fix: gate shuffle-off deactivation on a short `created_at` grace window (upstream `spotify_playlist_manager/shuffle.py`, `SHUFFLE_GRACE_SECONDS=5`), report the applied mode directly instead of re-reading `ctl now`, and implement smart modes locally as a persisted plan in `~/.local/state/spotify-playlist-manager/shuffle-plan.json` that the MPRIS poll loop tops up one track ahead with `soloist ctl add-to-queue` (8b35a28). Soloist's artwork for Caelestia comes from `item.decorations.visual_identity.cover` (size labels), not the `xesam:url` link.
