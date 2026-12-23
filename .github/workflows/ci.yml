@@ -1,93 +1,148 @@
-name: Full CI (Cron)
+# Continuous integration for nixos-config.
+#
+# Proves the flake evaluates, every NixOS host closure evaluates, the nixtest
+# suites pass, and Nix formatting plus workflow lint are clean.
+#
+# Deliberate hardening:
+#   * every action is pinned to a full commit SHA (Dependabot keeps them fresh);
+#   * the workflow token is read-only at the top level, and checkout does not
+#     persist credentials;
+#   * pull-request runs cancel their predecessors, so a force-push costs one
+#     run;
+#   * `ci` is the only required status check, so adding a job later does not
+#     mean editing branch protection.
+name: CI
 
 on:
-  schedule:
-    - cron: '0 6 * * *'
+  push:
+    branches: [master]
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+    accept-flake-config = false
+    warn-dirty = false
 
 jobs:
-  # ─────────────────────────────────────────────────────────────────────────────
-  # Build and cache all NixOS configurations
-  # ─────────────────────────────────────────────────────────────────────────────
-  build-nixos:
+  static:
+    name: static checks
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        host: [laptop, server, wsl]
-        # desktop excluded — Houdini requires proprietary tarball download from SideFX servers
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
-          extra_nix_config: |
-            accept-flake-config = true
-            fallback = true
+          github_access_token: ${{ github.token }}
+          extra_nix_config: ${{ env.NIX_CONFIG }}
 
-      - name: Setup Cachix
-        uses: cachix/cachix-action@v17
-        with:
-          name: cairnstew-nixos-config-cache
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Lint workflows
+        run: nix shell nixpkgs#actionlint --command actionlint
 
-      - name: Build ${{ matrix.host }}
+      - name: Check Nix formatting
         run: |
-          echo "Building .#${{ matrix.host }}..."
-          nix build .#${{ matrix.host }} --out-link result-${{ matrix.host }}
-          echo "Build successful!"
-          ls -la result-${{ matrix.host }}
+          nix build .#formatter.x86_64-linux --out-link /tmp/nix-fmt-result
+          failed=0
+          while IFS= read -r -d '' file; do
+            if ! /tmp/nix-fmt-result/bin/nixpkgs-fmt --check "$file" 2>/dev/null; then
+              echo "  ✗ $file"
+              failed=1
+            fi
+          done < <(find . -name '*.nix' -not -path './.git/*' -not -path './result*' -not -path './templates/*' -print0)
+          if [ "$failed" = 1 ]; then
+            echo "Run 'nix fmt' locally to fix formatting issues"
+            exit 1
+          fi
+          echo "All Nix files are formatted"
 
-      - name: Push to Cachix
-        run: |
-          echo "Pushing build results to Cachix..."
-          cachix push cairnstew-nixos-config-cache ./result-${{ matrix.host }}
-
-  # ─────────────────────────────────────────────────────────────────────────────
-  # Flake check (evaluation only, no builds)
-  # Skipped by default — known to fail on secrets path resolution in CI
-  # (error: path '...-secrets' is not valid). The build-nixos jobs above already
-  # validate all configurations by building them.
-  # ─────────────────────────────────────────────────────────────────────────────
-
-  # ─────────────────────────────────────────────────────────────────────────────
-  # Build dev shells for all supported systems
-  # ─────────────────────────────────────────────────────────────────────────────
-  build-devshells:
+  flake:
+    name: flake + host eval
+    needs: static
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shell: [aws, gcp, oci, secrets]
+    timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
-          extra_nix_config: |
-            accept-flake-config = true
-            fallback = true
+          github_access_token: ${{ github.token }}
+          extra_nix_config: ${{ env.NIX_CONFIG }}
 
-      - name: Setup Cachix
-        uses: cachix/cachix-action@v17
+      - name: Restore/save the Nix store
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
-          name: cairnstew-nixos-config-cache
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
 
-      - name: Build devShell ${{ matrix.shell }}
-        run: |
-          echo "Building devShells.x86_64-linux.${{ matrix.shell }}..."
-          nix build .#devShells.x86_64-linux.${{ matrix.shell }} --out-link result-devshell
-          echo "Dev shell build successful!"
+      - name: Check flake metadata
+        run: nix flake metadata
 
-      - name: Push to Cachix
+      - name: Evaluate every NixOS host
         run: |
-          cachix push cairnstew-nixos-config-cache ./result-devshell
+          for host in desktop laptop minimal oracle server wsl; do
+            echo "→ $host"
+            nix eval --raw ".#nixosConfigurations.$host.config.system.build.toplevel.drvPath" > /dev/null
+          done
+
+  tests:
+    name: nixtests
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          github_access_token: ${{ github.token }}
+          extra_nix_config: ${{ env.NIX_CONFIG }}
+
+      - name: Restore/save the Nix store
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+
+      - name: Run nixtest suites
+        run: nix run .#nixtests-run
+
+  # Single, stable status check for branch protection. It also fails when a
+  # required job was skipped because an earlier one failed.
+  ci:
+    name: ci
+    if: always()
+    needs: [static, flake, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the static, flake, and test jobs
+        run: |
+          echo "static: ${{ needs.static.result }}"
+          echo "flake:  ${{ needs.flake.result }}"
+          echo "tests:  ${{ needs.tests.result }}"
+          test "${{ needs.static.result }}" = success
+          test "${{ needs.flake.result }}" = success
+          test "${{ needs.tests.result }}" = success

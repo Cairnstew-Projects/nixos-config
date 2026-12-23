@@ -12,7 +12,7 @@
 #
 # New install workflow (from README):
 #   1. Install NixOS (or WSL)
-#   2. git clone https://github.com/Cairnstew/nixos-config.git
+#   2. git clone https://github.com/Cairnstew-Projects/nixos-config.git
 #   3. Edit config.nix with your user information
 #   4. Rename/adjust ./configurations/nixos/<hostname>/default.nix
 #   5. Run this script

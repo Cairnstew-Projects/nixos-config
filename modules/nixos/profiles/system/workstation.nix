@@ -161,7 +161,7 @@ in
         # the merge unions by URL).
         newTabShortcuts = lib.mkDefault [
           { title = "YouTube"; url = "https://www.youtube.com/"; }
-          { title = "Nixos-config"; url = "https://github.com/Cairnstew/nixos-config"; }
+          { title = "Nixos-config"; url = "https://github.com/Cairnstew-Projects/nixos-config"; }
           { title = "Wattpad"; url = "https://www.wattpad.com/home"; }
           { title = "Spotify"; url = "https://open.spotify.com/"; }
           { title = "Kick - XQC"; url = "https://kick.com/xqc"; }

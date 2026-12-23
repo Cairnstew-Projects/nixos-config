@@ -886,3 +886,17 @@ style tool/skill/command injection from flake inputs.
   reformatted, restore from HEAD, fix the offending `''`/`${` sequences, and
   reapply your edit.
 
+### 2026-12-23 — CI/CD workflows archived; `.github/workflows/` no longer exists
+- Lesson: all 14 workflows and the workflow README were moved to
+  `archive/github-workflows/` (commit `46c02b5b`), so every active-CI reference
+  in the guidance is now stale: the §8 table row still says
+  `ci.yml matrix: laptop/server/wsl` (`AGENTS.md:409`), and the local-act
+  consumers point at the deleted path (`modules/flake-parts/act.nix:31`,
+  `justfile:251`). Before rebuilding, do not trust those paths; the old
+  architecture is documented in `archive/github-workflows/README.md` and the
+  archive note in `archive/github-workflows/ARCHIVED.md`.
+- Fix: when adding the fresh workflows, re-point `act.nix`/`justfile` and this
+  §8 row at the new workflow files; until then `just act*` and `nix run .#act`
+  fail on the missing `-W` path, and the branch-per-host auto-merge loop
+  (`merge-per-host.yml`, archived) no longer runs.
+

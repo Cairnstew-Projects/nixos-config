@@ -378,3 +378,19 @@ Check that the repo exists and is accessible: `gh repo view Cairnstew/nixos-<nam
   the host-specific bits local (dataDir + models + presets, CivitAI secret
   path, proxy upstream, and the opencode skills/tools/plugin per the
   minecraft-server precedent).
+
+### 2026-12-23 — nixos-config moved to the Cairnstew-Projects org; owner refs here are stale
+- Lesson: the nixos-config repo was transferred from the `Cairnstew` user
+  account to the `Cairnstew-Projects` organization (the org login capitalises
+  the P; lowercase still resolves). The in-repo functional URLs were updated
+  (`modules/nixos/common.nix:434` and 10 other files), but this skill still
+  hardcodes the personal account: `gh repo create Cairnstew/nixos-<name>`,
+  `git clone git@github.com:Cairnstew/nixos-<name>.git`,
+  `github:Cairnstew/nixos-<name>` and `gh repo view Cairnstew/nixos-<name>`
+  (`modules/home/opencode/skills/module-extraction.md:166`,
+  `modules/home/opencode/skills/module-extraction.md:189`,
+  `modules/home/opencode/skills/module-extraction.md:347`).
+- Fix (record-only; editing those lines would not be append-only): before
+  extracting a module, create/query the standalone repo under
+  `Cairnstew-Projects` and use `github:Cairnstew-Projects/nixos-<name>` in the
+  flake input — or update the commands above to the org.

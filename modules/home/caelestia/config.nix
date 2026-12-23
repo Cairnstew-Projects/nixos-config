@@ -23,18 +23,19 @@ let
   # injected into Backend.qml is the `spotify` wrapper (env file + cache path).
   shellPackage =
     if cfg.spotify.enable then
-      cfg.package.overrideAttrs (old: {
-        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.python3 ];
+      cfg.package.overrideAttrs
+        (old: {
+          nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.python3 ];
 
-        postInstall = (old.postInstall or "") + ''
-          install -d $out/share/caelestia-shell/modules/dashboard/spotify
-          install -m 0644 ${spotifyAssets}/Spotify.qml $out/share/caelestia-shell/modules/dashboard/Spotify.qml
-          install -m 0644 ${spotifyAssets}/spotify/*.qml $out/share/caelestia-shell/modules/dashboard/spotify/
-          python3 ${spotifyAssets}/patch_shell.py \
-            $out/share/caelestia-shell/modules/dashboard \
-            ${lib.escapeShellArg cfg.spotify.command}
-        '';
-      })
+          postInstall = (old.postInstall or "") + ''
+            install -d $out/share/caelestia-shell/modules/dashboard/spotify
+            install -m 0644 ${spotifyAssets}/Spotify.qml $out/share/caelestia-shell/modules/dashboard/Spotify.qml
+            install -m 0644 ${spotifyAssets}/spotify/*.qml $out/share/caelestia-shell/modules/dashboard/spotify/
+            python3 ${spotifyAssets}/patch_shell.py \
+              $out/share/caelestia-shell/modules/dashboard \
+              ${lib.escapeShellArg cfg.spotify.command}
+          '';
+        })
     else
       cfg.package;
 in

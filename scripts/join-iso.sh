@@ -2,12 +2,12 @@
 # join-iso.sh — download, reassemble, and verify a split NixOS build from GitHub Releases
 #
 # Usage (Linux/Mac):
-#   bash <(curl -sL "https://github.com/Cairnstew/nixos-config/releases/download/iso-<host>/join-iso.sh") <host>
+#   bash <(curl -sL "https://github.com/Cairnstew-Projects/nixos-config/releases/download/iso-<host>/join-iso.sh") <host>
 
 set -euo pipefail
 
 HOST="${1:?Usage: $0 <host>}"
-REPO="Cairnstew/nixos-config"
+REPO="Cairnstew-Projects/nixos-config"
 TAG="iso-${HOST}"
 API_URL="https://api.github.com/repos/${REPO}/releases/tags/${TAG}"
 

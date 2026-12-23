@@ -323,7 +323,7 @@ The workflow will create a new PR and attempt to merge it.
 This is expected when branch protection is not configured for `master`. The workflow's "Merge PR" step uses `continue-on-error: true`, so it won't fail the pipeline. The PR stays open for manual merge via the GitHub UI or:
 
 ```bash
-gh pr merge <pr-number> --merge --repo Cairnstew/nixos-config
+gh pr merge <pr-number> --merge --repo Cairnstew-Projects/nixos-config
 ```
 
 ## See Also
