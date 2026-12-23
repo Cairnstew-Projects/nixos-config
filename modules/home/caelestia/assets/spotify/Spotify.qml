@@ -14,7 +14,9 @@ Item {
     id: root
 
     implicitWidth: Tokens.sizes.dashboard.mediaTabWidth
-    implicitHeight: Tokens.sizes.dashboard.mediaTabHeight
+    // The stock mediaTabHeight token (320) is sized for the compact Media
+    // tab; the Spotify browser needs a taller dashboard drawer.
+    implicitHeight: Math.max(Tokens.sizes.dashboard.mediaTabHeight, 700)
 
     property string viewMode: "playlists"
     property var selectedRatingTarget: null
