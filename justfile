@@ -88,7 +88,25 @@ check-all:
 
 # shellcheck the repo's standalone tool/script files (via the devshell).
 shell-lint:
-    nix develop --command shellcheck -x tools/*.sh scripts/*.sh
+    nix develop --command shellcheck -x tools/*.sh tools/ci/*.sh scripts/*.sh
+
+# ── CI checks (same scripts as .github/actions) ─────────────────────────────
+
+# Check Nix formatting against the flake's pinned formatter (CI parity)
+ci-format:
+    @bash tools/ci/check-format.sh
+
+# Evaluate NixOS hosts without building (default all; pass host names to subset)
+ci-eval *hosts:
+    @bash tools/ci/check-eval.sh {{ hosts }}
+
+# Run nixtest suites (CI parity; extra args are forwarded)
+ci-nixtests *args:
+    @bash tools/ci/check-nixtests.sh {{ args }}
+
+# Open/update a host branch PR to master and enable auto-merge (dry run: --dry-run)
+ci-host-merge host *args:
+    @bash tools/ci/host-merge.sh {{ host }} {{ args }}
 
 # ── Activation ───────────────────────────────────────────────────────────────
 

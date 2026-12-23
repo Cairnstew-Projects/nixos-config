@@ -1,0 +1,9 @@
+name: Check Nix formatting
+description: Verify all Nix files match the flake's pinned nixpkgs-fmt.
+
+runs:
+  using: composite
+  steps:
+    - name: Check Nix formatting
+      shell: bash
+      run: bash "${GITHUB_WORKSPACE}/tools/ci/check-format.sh"

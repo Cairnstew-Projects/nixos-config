@@ -1,0 +1,52 @@
+# Restores the branch-per-host rollout loop (archived merge-per-host.yml):
+# validate the pushed host branch deterministically, then open/update a PR
+# <host> -> master and enable auto-merge. The PR's CI run provides the check
+# gate; nothing merges before the host config evaluates here.
+name: Host Branch Merge
+
+on:
+  push:
+    branches: [desktop, laptop, server, wsl, minimal, oracle]
+  workflow_dispatch:
+    inputs:
+      host:
+        description: "Host branch to validate and merge"
+        type: choice
+        required: true
+        options: [desktop, laptop, server, wsl, minimal, oracle]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: host-merge-${{ inputs.host || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HOST: ${{ inputs.host || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout host branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.host || github.ref_name }}
+          persist-credentials: false
+
+      - name: Setup Nix
+        uses: ./.github/actions/setup-nix
+        with:
+          cache: "true"
+
+      - name: Validate host configuration
+        run: bash tools/ci/check-eval.sh "$HOST"
+
+      - name: Open/update merge PR and enable auto-merge
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash tools/ci/host-merge.sh "$HOST"

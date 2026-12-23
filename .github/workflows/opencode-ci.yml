@@ -72,14 +72,11 @@ jobs:
       setup-python: ""
       setup-uv: false
       setup: |
-        curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install --no-confirm
-        echo "/nix/var/nix/profiles/default/bin" >> "$GITHUB_PATH"
+        bash tools/ci/install-nix.sh
       checks: |
-        nix build .#formatter.x86_64-linux --out-link /tmp/nix-fmt-result
-        find . -name '*.nix' -not -path './.git/*' -not -path './templates/*' -not -path './result*' -print0 | xargs -0 /tmp/nix-fmt-result/bin/nixpkgs-fmt --check
-        for host in desktop laptop minimal oracle server wsl; do
-          nix eval --raw ".#nixosConfigurations.$host.config.system.build.toplevel.drvPath" > /dev/null
-        done
+        bash tools/ci/check-format.sh
+        bash tools/ci/check-eval.sh
+        bash tools/ci/check-nixtests.sh
       add-paths: |
         modules
         configurations

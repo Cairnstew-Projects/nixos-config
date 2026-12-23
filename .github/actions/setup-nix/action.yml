@@ -1,0 +1,35 @@
+name: Setup Nix
+description: >-
+  Install Nix with the flake settings used by this repo and optionally
+  restore/save the Nix store cache. Thin wrapper over SHA-pinned actions.
+
+inputs:
+  cache:
+    description: Restore/save the Nix store cache
+    default: "true"
+  save-cache:
+    description: Save the store cache (usually only pushes to master)
+    default: "false"
+  nix-config:
+    description: extra_nix_config passed to install-nix-action
+    default: |
+      experimental-features = nix-command flakes
+      accept-flake-config = false
+      warn-dirty = false
+
+runs:
+  using: composite
+  steps:
+    - name: Install Nix
+      uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      with:
+        github_access_token: ${{ github.token }}
+        extra_nix_config: ${{ inputs.nix-config }}
+
+    - name: Restore/save the Nix store
+      if: inputs.cache == 'true'
+      uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+      with:
+        primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+        restore-prefixes-first-match: nix-${{ runner.os }}-
+        save: ${{ inputs.save-cache == 'true' }}

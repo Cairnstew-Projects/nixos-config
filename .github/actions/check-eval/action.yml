@@ -1,0 +1,18 @@
+name: Check Nix evaluation
+description: Evaluate every NixOS host toplevel derivation without building.
+
+inputs:
+  hosts:
+    description: Space-separated host names to evaluate (empty = all hosts)
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Evaluate NixOS hosts
+      shell: bash
+      env:
+        HOSTS: ${{ inputs.hosts }}
+      run: |
+        # shellcheck disable=SC2086
+        bash "${GITHUB_WORKSPACE}/tools/ci/check-eval.sh" ${HOSTS:-}
