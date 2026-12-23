@@ -3391,3 +3391,11 @@ Symptom: appending a new entry to `GOTCHAS.md` with `tools/self-improve-commit.s
 Fix: end every appended block with a newline. When the file is already newline-less, first restore it with a normal path-limited commit (`git commit -m "[docs] restore trailing newline in GOTCHAS.md" -- GOTCHAS.md`, commit 77bd03ab), then re-append through the helper — do not bypass Guard 3.
 
 ---
+
+**Quickshell QML: a `QtObject` root cannot hold child `Process` declarations — it fails with "Cannot assign to non-existent default property" and takes down the whole shell config** (2026-12-23, desktop)
+
+Symptom: after adding the Spotify dashboard tab to the patched Caelestia shell (`modules/home/caelestia/assets/spotify/spotify/Backend.qml`), `caelestia.service` crash-looped with status 255 and `journalctl --user -u caelestia.service` showed a cascade: `@shell.qml[31:5]: Type Drawers unavailable` → … → `@modules/dashboard/Spotify.qml[45:5]: Type Backend unavailable` → `@modules/dashboard/spotify/Backend.qml[266:5]: Cannot assign to non-existent default property`. The leaf error is the real one; every line before it is just the import/containment chain.
+
+Cause: `Backend.qml` declared a `QtObject { id: root }` root with `Process { … }` and `StdioCollector` children inside it. `QtObject` is non-visual and has no default property, so QML cannot accept child objects under it — the declaration itself is invalid regardless of properties. (Upstream non-visual helper components that contain `Process` use `Item { … }` as their root, e.g. `modules/bar/popouts/kblayout/KbLayoutModel.qml`.)
+
+Fix: make the root an `Item { id: root }` (imports and all properties/functions unchanged), rebuild via `nix run`, and confirm `systemctl --user status caelestia.service` is `active (running)` plus `Configuration Loaded` in the journal. There is no QML lint step in this repo, so the failed service log is the only feedback — diagnose from the *last* `caused by` line in the cascade.
