@@ -39,6 +39,15 @@
           "ci": "green"
         }
       ]
+    },
+    "pr-265": {
+      "attempts": [
+        {
+          "issue": 265,
+          "at": "2026-12-24T01:08:10.239393422Z",
+          "outcome": "pending"
+        }
+      ]
     }
   },
   "events": [
@@ -80,6 +89,12 @@
       "at": "2026-12-24T01:03:25.746772598Z",
       "sha": "b70dac433ad9a23f895a6be6dfe5b896eb023cee",
       "ci": "green"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-265",
+      "issue": 265,
+      "at": "2026-12-24T01:08:10.239393422Z"
     }
   ]
 }
