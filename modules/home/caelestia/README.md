@@ -17,7 +17,11 @@ without touching the JSON assembly:
 | `ui.nix` | `my.programs.caelestia.ui` (typed sections for appearance, bar, launcher, dashboard, lock, OSD, services, session, sidebar, utilities, paths, general, …) |
 | `settings.nix` | Pure assembly of `shell.json` / `config.json` / `cli.json` from the submodules + raw overrides |
 | `spotify.nix` | `my.programs.caelestia.spotify` (Spotify dashboard tab: enable, assets path, backend command) |
-| `config.nix` | Writes the JSON files, seeds the dynamic scheme, runs the systemd service, patches `caelestia-shell` with the Spotify tab when enabled |
+| `config.nix` | Writes the JSON files, seeds the dynamic scheme, runs the systemd service, applies `shell-patches.nix` |
+| `shell-patches.nix` | Composes shell package patches (Spotify tab + optional Automation.qml) in one `overrideAttrs` |
+| `mcp.nix` | `my.programs.caelestia.mcp` — registers the `caelestia` MCP server with opencode and passes gates |
+| `mcp/` | Stdlib Python MCP server (shell IPC/CLI/state, live UI observation, dev-shell overlay, QML probes) |
+| `assets/automation/` | `Automation.qml` IPC target + patch script (optional, `mcp.automation.enable`) |
 | `tests.nix` | Assertions |
 
 ## Options
@@ -125,6 +129,50 @@ sorts by rating and integrates the 1-10 rater; it talks to the backend through
 the JSON `spotify-playlist-manager ui` CLI (no web service). Enable the upstream
 `services.spotify-playlist-manager` Home Manager module (and MPRIS bridge) to
 provide the `spotify` wrapper that `spotify.command` defaults to.
+
+### `mcp` — live control, verification and UI development server
+
+`my.programs.caelestia.mcp.enable` (default `true` when Caelestia is enabled)
+registers `my.programs.opencode.mcp.caelestia` — a stdlib-only Python stdio
+MCP server under `mcp/`. It exposes:
+
+- **Shell control**: `caelestia_status`, `caelestia_ipc_list`/`caelestia_ipc_call`
+  over the live `ipc show` interface, drawers, toaster, picker, lock, brightness,
+  wallpaper, scheme, notifications, MPRIS, game mode, idle inhibitor, Hyprland
+  state. `shell_logs` filters journal QML errors; `shell_restart` is gated.
+- **Config/state (read-only)**: `caelestia_config_read/list/explain` (JSON path →
+  `my.programs.caelestia.*` candidate), `caelestia_state`
+  (scheme/palette, wallpaper, theme templates, notifications, launcher app db).
+- **Live UI verification**: `ui_screenshot` (grim, returns inline image +
+  path), `ui_click`/`ui_type` (wlrctl/wtype, gated by `allowInput`),
+  `ui_monitors`, `ui_wait_for` (IPC/plugin/file/log conditions) and
+  `ui_snapshot` (optional open dashboard/tab → wait → screenshot → plugin state
+  → QML errors since start).
+- **Dev-shell overlay** (`allowDevShell`, default off): `dev_overlay_sync`
+  builds a writable copy of the installed shell tree with repo QML symlinked and
+  `settings.watchFiles: true`; `dev_start` stops `caelestia.service` and runs the
+  overlay; `dev_stop` restores the service; `dev_reload`, `dev_status`,
+  `dev_logs`, `dev_diff_installed`, `dev_promote` (report only). `qml_probe`
+  runs an isolated `quickshell -p` probe offscreen.
+- **Custom-UI plugins**: with `mcp.automation.enable = true` the shell package is
+  patched with `assets/automation/Automation.qml` (IPC target `automation`):
+  `dashboard_tabs`/`dashboard_open`/`dashboard_select_tab`,
+  `automation_ui_state`, `automation_services`, and the `Automation.register(id,
+  { title, state, actions })` / `registerControl(id, { label, invoke })` registry
+  consumed by `ui_plugins_list`/`ui_plugin_state`/`ui_plugin_action` and
+  `ui_controls_list`/`ui_control_invoke`. This avoids pointer input entirely.
+  Custom QML calls `Automation.register(...)` after `import
+  qs.modules.automation`; default off until verified live after a rebuild.
+- **Spotify backend helpers**: `spotify_ui` (read-only `spotify ui` subcommands
+  by default; `allowBackendActions` for mutating ones) and `spotify_logs`
+  (structured `spm.log` filter).
+
+Gates (defaults): `allowInput = true`; `allowServiceRestart`,
+`allowUnlock`, `allowPower`, `allowLauncherExec`, `allowHyprDispatch`,
+`allowNetworkConnect`, `allowDevShell`, `allowBackendActions` all `false`.
+Disabled tools are omitted from `tools/list` and refused at call time.
+Config JSONs are read-only store symlinks; edit the repo, rebuild and restart
+the service (`settings.watchFiles: false`).
 
 ### `theme` and the dynamic theme pointer
 
