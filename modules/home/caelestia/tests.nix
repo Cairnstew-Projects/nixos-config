@@ -84,6 +84,23 @@ in
         assertion = !cfg.theme.pointer || cfg.theme.pointerFile != "";
         message = "my.programs.caelestia.theme.pointerFile must not be empty.";
       }
+      {
+        assertion = !(cfg.mcp.enable && cfg.mcp.automation.enable) || cfg.mcp.enable;
+        message = "my.programs.caelestia.mcp.automation.enable requires my.programs.caelestia.mcp.enable.";
+      }
+      {
+        assertion =
+          !(cfg.enable && cfg.mcp.enable)
+          || (
+            config.my.programs.opencode.mcp ? caelestia
+            && config.my.programs.opencode.mcp.caelestia.enabled
+          );
+        message = "my.programs.caelestia.mcp.enable registers my.programs.opencode.mcp.caelestia, but it is missing.";
+      }
+      {
+        assertion = cfg.mcp.cacheDir != "" && cfg.mcp.spotifyRepo != "";
+        message = "my.programs.caelestia.mcp.cacheDir and spotifyRepo must be non-empty paths.";
+      }
     ];
   };
 }

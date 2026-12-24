@@ -8,6 +8,7 @@
     ./icons.nix
     ./ui.nix
     ./spotify.nix
+    ./mcp.nix
     ./config.nix
     ./tests.nix
   ];
