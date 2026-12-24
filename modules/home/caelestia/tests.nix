@@ -85,7 +85,7 @@ in
         message = "my.programs.caelestia.theme.pointerFile must not be empty.";
       }
       {
-        assertion = !(cfg.mcp.enable && cfg.mcp.automation.enable) || cfg.mcp.enable;
+        assertion = !cfg.mcp.automation.enable || cfg.mcp.enable;
         message = "my.programs.caelestia.mcp.automation.enable requires my.programs.caelestia.mcp.enable.";
       }
       {

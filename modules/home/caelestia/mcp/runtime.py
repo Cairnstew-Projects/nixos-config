@@ -73,12 +73,14 @@ class Runtime:
             )
 
     def shell_command(self, *args):
-        """Build the caelestia-shell argv; targets the dev overlay when it is running."""
+        """Build shell IPC argv; targets the dev overlay when it is running."""
         pidfile = Path(self.dev_dir) / "shell.pid"
         try:
             pid = int(pidfile.read_text(encoding="utf-8").strip())
             os.kill(pid, 0)
-            return [self.shell_bin, "-p", str(Path(self.dev_dir) / "shell"), *args]
+            # The wrapper pins `-p` to the installed tree, so use quickshell
+            # directly when addressing the overlay instance.
+            return [self.quickshell_bin, "-p", str(Path(self.dev_dir) / "shell"), *args]
         except (OSError, ValueError):
             return [self.shell_bin, *args]
 

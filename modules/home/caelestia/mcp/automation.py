@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import Any
 
 from ipc import IpcClient
@@ -46,8 +47,19 @@ class Automation:
         return self._call("setDrawer", [drawer, bool(open)])
 
     def open_dashboard(self, tab: str | None = None) -> dict:
-        selected = self.select_tab(tab) if tab else None
         opened = self.set_drawer("dashboard", True)
+        selected = None
+        if tab:
+            # Tabs.qml is behind the dashboard's lazy Loader, so the tab list
+            # is only populated after the drawer opens.
+            deadline = time.time() + 2.0
+            while True:
+                selected = self.select_tab(tab)
+                if isinstance(selected, dict) and selected.get("ok"):
+                    break
+                if time.time() >= deadline:
+                    break
+                time.sleep(0.05)
         return {"tab": selected, "drawer": opened, "state": self.ui_state()}
 
     def plugins(self) -> Any:
