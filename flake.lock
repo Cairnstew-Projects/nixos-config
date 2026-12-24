@@ -1586,11 +1586,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798115798,
-        "narHash": "sha256-Sc8aESqum87OZDop/VFwyIU0jXKfJy8+JEEL51MfLPk=",
+        "lastModified": 1798116297,
+        "narHash": "sha256-6EvwL8/jMtZZaMJO1Z0LX02Wt1oGIgRmg9Mc4B9rQAc=",
         "owner": "Cairnstew-Projects",
         "repo": "spotify-toolkit",
-        "rev": "1da99d35c8722d5307bac90e08496faed6da908f",
+        "rev": "c3d557c3397e38066784c45ca2c91e0f5d1bccf3",
         "type": "github"
       },
       "original": {
