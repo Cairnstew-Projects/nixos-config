@@ -6,9 +6,9 @@
 #          project-specific `act-verify` convenience wrapper.
 #
 # Usage:
-#   nix run .#act -- -j verify-local -W .github/workflows/local-verify.yml
-#   nix run .#act-verify                # runs local-verify workflow
-#   nix run .#act-verify -- eval-check  # run specific job
+#   nix run .#act -- -j static -W .github/workflows/ci.yml
+#   nix run .#act-verify                # runs every ci.yml job
+#   nix run .#act-verify -- static      # run one ci.yml job (static|flake|tests|ci)
 #
 # Also available in the default devShell (via direnv / nix develop).
 # =============================================================================
@@ -28,51 +28,55 @@
         text = ''
           set -euo pipefail
 
-          WORKFLOW=".github/workflows/local-verify.yml"
-          DEFAULT_JOB="verify-local"
+          WORKFLOW=".github/workflows/ci.yml"
 
           show_help() {
             cat <<EOF
-          act-verify — Run GitHub Actions workflows locally with act
+          act-verify — Run the repo CI workflow locally with act
 
           Usage: act-verify [JOB] [EXTRA_ACT_ARGS...]
 
-          Jobs (from local-verify.yml):
-            verify-local   Run all local checks (default)
-            eval-check     Evaluate NixOS configurations only
-            format-check   Check code formatting only
-            lint-nix       Run static analysis only
-            flake-check    Run nix flake check --no-build only
+          Jobs (from ci.yml):
+            static   Lint workflows (actionlint) + check Nix formatting
+            flake    Check flake metadata + evaluate every NixOS host (needs static)
+            tests    Run the nixtest suites (needs static)
+            ci       Aggregate status check (needs static, flake, tests)
+
+          With no JOB, every ci.yml job runs. Act flags (--dry-run, -v, …) are
+          passed through when given as the first argument.
 
           Examples:
-            act-verify                          # default: verify-local
-            act-verify eval-check               # single job
+            act-verify                          # all ci.yml jobs
+            act-verify static                   # single job
             act-verify -- --dry-run             # pass extra args to act
-            act-verify format-check -- --dry-run
+            act-verify flake -- --dry-run
           EOF
           }
 
           # Parse arguments
-          JOB=''${1:-$DEFAULT_JOB}
+          JOB="''${1:-}"
 
           case "$JOB" in
             --help|-h)
               show_help
               exit 0
               ;;
-            verify-local|eval-check|format-check|lint-nix|flake-check)
-              shift || true
+            static|flake|tests|ci)
+              shift
               echo "==> Running act for job: $JOB"
               echo "    Workflow: $WORKFLOW"
               echo ""
               exec act --bind -P ubuntu-latest=act-fixed:latest --action-offline-mode -j "$JOB" -W "$WORKFLOW" "$@"
               ;;
             --*)
-              # If first arg is an act flag, use default job and pass everything through
-              echo "==> Running act for job: $DEFAULT_JOB (with flags)"
-              echo "    Workflow: $WORKFLOW"
-              echo ""
-              exec act --bind -P ubuntu-latest=act-fixed:latest --action-offline-mode -j "$DEFAULT_JOB" -W "$WORKFLOW" "$JOB" "$@"
+              # A bare `--` separates the job from act flags; drop it.
+              if [ "$JOB" = "--" ]; then shift; fi
+              echo "==> Running act for workflow: $WORKFLOW (with flags)"
+              exec act --bind -P ubuntu-latest=act-fixed:latest --action-offline-mode -W "$WORKFLOW" "$@"
+              ;;
+            "")
+              echo "==> Running act for workflow: $WORKFLOW (all jobs)"
+              exec act --bind -P ubuntu-latest=act-fixed:latest --action-offline-mode -W "$WORKFLOW"
               ;;
             *)
               echo "Unknown job: $JOB"
@@ -113,7 +117,7 @@
         act-verify = {
           type = "app";
           program = "${act-verify}/bin/act-verify";
-          meta.description = "Run the local-verify GitHub Actions workflow via act";
+          meta.description = "Run the ci.yml GitHub Actions workflow via act";
         };
       };
     };

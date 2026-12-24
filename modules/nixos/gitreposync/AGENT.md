@@ -105,19 +105,24 @@ Timers are user units, running in the user's systemd session.
 The `nixos-config` repo follows a branch-per-host rollout:
 
 ```
-host commit → autoPush → origin/<host> → merge-per-host.yml (validate + auto-PR) → master
+host commit → autoPush → origin/<host> → host-branch-merge.yml (validate check-eval.sh + auto-PR) → master
    → mergeUpstream (ff-only) → other host branches
 ```
 
 - Config lives in `modules/nixos/common.nix` (`branch = config.networking.hostName`,
   `autoPush = true`, `mergeUpstream = "master"`).
-- CI half: `.github/workflows/merge-per-host.yml` validates the pushed host
-  (`nix build --dry-run` of its toplevel) and auto-merges a PR `<host> → master`.
-- Full end-to-end description: `README.md`; CI details: `.github/workflows/README.md`.
+- CI half: `.github/workflows/host-branch-merge.yml` validates the pushed host
+  (`bash tools/ci/check-eval.sh "$HOST"`) and `tools/ci/host-merge.sh` opens or
+  reuses a PR `<host> → master` with auto-merge; the required `ci` check from
+  `.github/workflows/ci.yml` gates the merge.
+- Full end-to-end description: `README.md`; CI inventory: `STRUCTURE.md`
+  § `.github/`.
 
 **Maintenance when adding a new host:**
-1. Add the new hostname to `merge-per-host.yml` `on.push.branches` — hosts not
-   listed are pushed by `autoPush` but never merged into `master`.
+1. Add the new hostname to `host-branch-merge.yml` `on.push.branches` and
+   `workflow_dispatch.inputs.host.options`, and to the host `case` in
+   `tools/ci/host-merge.sh` — hosts not listed are pushed by `autoPush` but
+   never merged into `master`.
 2. The `branch`/`mergeUpstream` defaults in `common.nix` follow the hostname
    automatically; no per-host config required.
 

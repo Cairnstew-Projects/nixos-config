@@ -23,17 +23,17 @@ The rebuilt CI/CD on `master` is:
 Supporting facts:
 
 - The old workflows are archived under `archive/github-workflows/`.
-- `CI` is green on `master`; the branch-per-host auto-merge workflow
-  (`merge-per-host.yml`) is archived, so the host-branch → `master` loop is
-  currently manual.
+- `CI` is green on `master`; the host-branch → `master` loop was restored
+  deterministically as `.github/workflows/host-branch-merge.yml` +
+  `tools/ci/host-merge.sh` (D12, PR #247).
 - Existing local building blocks that new actions should reuse: `justfile`
   recipes (`check-all`, `fmt-check`, `eval <host>`, `nixtests`, `shell-lint`,
   `git-preflight`, `module-eval`, `gotcha`), `tools/*.sh`, `scripts/*.sh`,
   `tests/*_test.nix`, `modules/nixos/secrets/secrets-manifest.json`.
-- `opencode ci` model jobs are blocked until the OpenCode Console service
-  account credential (`sk_f59bb5b6-…`) authorizes this repo (see the
-  `GOTCHAS.md` 2026-12-23 entry). That is a prerequisite for every opencode
-  action below, not an implementation task for this repo.
+- The `opencode ci` OIDC block is resolved: the repo has its own OpenCode
+  Console credential (`sk_c1a03323-…`, commit 91f0b7f5, wired into
+  `opencode-ci.yml`, `opencode-scheduled.yml`, `opencode-failure-review.yml`)
+  and the push gate is green (see the `GOTCHAS.md` 2026-12-23 entry).
 
 ## Conventions for new custom actions
 

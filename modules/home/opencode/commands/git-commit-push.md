@@ -248,10 +248,11 @@ Suggest the fix based on the failure:
 
 | Failure | Fix |
 |---------|-----|
-| `format-check` fails | Run `nixpkgs-fmt` on the reported files, amend, push |
-| `eval-check` fails | Check nix syntax, missing imports, or undefined options |
-| `lint-check` fails | Fix statix/deadnix warnings in changed files |
-| `auto-pr` fails (merge conflict) | `git pull --rebase origin <branch>`, push again |
+| `static checks` fails (format) | Run `just ci-format` / `nixpkgs-fmt` on the reported files, amend, push |
+| `static checks` fails (actionlint) | Run `nix shell nixpkgs#actionlint --command actionlint` and fix the workflow |
+| `flake + host eval` fails | Check nix syntax, missing imports, or undefined options (`just ci-eval <host>`) |
+| `nixtests` fails | Run `just ci-nixtests` and fix the failing suite |
+| `Host Branch Merge` fails (merge conflict) | `git pull --rebase origin <branch>`, push again |
 
 If `ci-monitor action=watch` returns a `timeout` error, check the `url` field manually or re-invoke with a longer `timeout`.
 

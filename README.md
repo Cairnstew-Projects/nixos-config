@@ -138,7 +138,7 @@ Example host configuration:
 | Evaluate a host without building | `just eval <host>` |
 | Full local gate | `just check-all` |
 | Clean old generations | `just fuckboot` |
-| Build a host | `nix build .#<host>` (ci.yml matrix builds laptop/server/wsl) |
+| Build a host | `nix build .#<host>` (CI evaluates all hosts; it does not build) |
 | Check flake evaluation | `nix flake check --no-build` |
 | Search GOTCHAS.md | `just gotcha <regex>` |
 

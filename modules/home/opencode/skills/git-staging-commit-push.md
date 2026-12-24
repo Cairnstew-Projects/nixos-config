@@ -148,19 +148,23 @@ git push
 This triggers the **branch-per-host CI pipeline**:
 
 ```
-push to origin/<host> → merge-per-host.yml validates → auto-PR to master → direct merge
+push to origin/<host> → host-branch-merge.yml validates (check-eval.sh <host>) → PR to master (auto-merge) → ci status check gates the merge
 ```
 
 **Important:** Never push directly to `master`. Always push to your host branch and let CI create the PR.
 
 #### How Auto-Merge Works
 
-The `merge-per-host.yml` workflow:
-1. Validates the config (`nix build --dry-run`)
-2. Creates a PR from your host branch to master
-3. Attempts to merge immediately via `gh pr merge --merge`
+The `Host Branch Merge` workflow (`.github/workflows/host-branch-merge.yml`,
+driving `tools/ci/host-merge.sh`) runs on pushes to host branches (`desktop`,
+`laptop`, `server`, `wsl`, `minimal`, `oracle`):
+1. Validates the pushed host (`bash tools/ci/check-eval.sh "$HOST"`)
+2. Opens a PR `<host> → master`, or reuses an existing open one
+3. Enables auto-merge (`gh pr merge --auto --merge`); if GitHub rejects
+   auto-merge it falls back to `PUT /pulls/<pr>/merge`
 
-If the merge fails (e.g., conflicts with master, checks not passing), the PR stays open for manual merge. The workflow step is non-fatal (`continue-on-error: true`), so it won't block the pipeline.
+The PR's required `ci` check (from `.github/workflows/ci.yml`) is what gates the
+merge; if checks fail or the PR conflicts with `master`, the PR stays open.
 
 #### When Your Branch Falls Behind Master
 
@@ -173,7 +177,7 @@ git merge origin/master
 git push origin <your-branch>
 ```
 
-The workflow will create a new PR (or update the existing one) and merge it.
+The workflow will reuse the open PR (or open a fresh one) and merge it once `ci` passes.
 
 ### Step 7: Monitor CI
 
@@ -193,24 +197,30 @@ gh run view <run-id>
 
 #### What CI Does
 
+The old workflow set (`smart-ci.yml`, `format-check.yml`, `pr-checks.yml`,
+`local-verify.yml`, `merge-per-host.yml`) was archived to
+`archive/github-workflows/` on 2026-12-23 and rebuilt on opencode-ci:
+
 | Workflow | Trigger | What It Checks |
 |----------|---------|----------------|
-| `merge-per-host.yml` | Push to host branches | Validates config, creates PR to master |
-| `smart-ci.yml` | PR/push to main/master | Path-aware checks (only runs relevant checks) |
-| `format-check.yml` | Changes to `**/*.nix` | `nixpkgs-fmt --check` |
-| `pr-checks.yml` | Any PR | Eval-check all hosts + lint-checks |
-| `local-verify.yml` | Non-main/master push | act-compatible local verification |
+| `CI` (`ci.yml`) | push to `master`, PRs, `workflow_dispatch` | `static checks` (actionlint + `tools/ci/check-format.sh`), `flake + host eval` (`tools/ci/check-eval.sh` over all hosts), `nixtests` (`tools/ci/check-nixtests.sh`), aggregate `ci` check |
+| `Host Branch Merge` (`host-branch-merge.yml`) | Push to host branches | `check-eval.sh <host>`, opens/updates `<host> → master` PR, enables auto-merge |
+| `opencode ci` (`opencode-ci.yml`) | issues, PRs, push `master`, `workflow_dispatch` | opencode-ci gate on push, PR review/fix, issue triage/fix |
+| `opencode failure review` (`opencode-failure-review.yml`) | failed watched workflow, daily cron | failure sweep issues + bounded repair |
+| `opencode scheduled` (`opencode-scheduled.yml`) | daily cron | scheduled implement/harden/docs/slop work |
 
 #### Common CI Failures and Fixes
 
 | Failure | Fix |
 |---------|-----|
-| `format-check` fails | Run `nix fmt` and recommit |
-| `eval-check` fails | Check nix syntax, missing imports, or undefined options |
-| `lint-check` fails | Fix statix/deadnix warnings in changed files |
-| `module-lint` fails | Ensure `default.nix` is import-only, `meta.nix` present |
-| `auto-pr` fails (merge conflict) | Merge master into your branch, push again |
-| `auto-pr` fails (format check) | Run `nix fmt` on your branch, push again |
+| `static checks` fails (format) | Run `just fmt` / `just ci-format` and recommit |
+| `static checks` fails (actionlint) | Run `nix shell nixpkgs#actionlint --command actionlint` and fix the workflow |
+| `flake + host eval` fails | `just ci-eval <host>`; check nix syntax, missing imports, or undefined options |
+| `nixtests` fails | `just ci-nixtests` and fix the failing suite |
+| `ci` aggregate fails | one of `static`, `flake + host eval`, or `nixtests` failed or was skipped — read its log |
+| `Host Branch Merge` fails | `just ci-host-merge <host> --dry-run` to inspect; check the failed step log |
+| auto-merge PR has conflicts | Merge master into your branch, push again |
+| `opencode ci` fails at the usage gate | check the OIDC credential in `.github/workflows/opencode-ci.yml` (repo must have its own Console key) |
 
 ## Handling Multiple Logical Changes
 
@@ -318,9 +328,14 @@ git push origin <your-branch>
 
 The workflow will create a new PR and attempt to merge it.
 
-### Auto-merge PR fails with "Branch does not have required protected branch rules"
+### Auto-merge PR is rejected ("unstable status" / required check pending)
 
-This is expected when branch protection is not configured for `master`. The workflow's "Merge PR" step uses `continue-on-error: true`, so it won't fail the pipeline. The PR stays open for manual merge via the GitHub UI or:
+`master` is protected with the required status check `ci` (ruleset "Main Branch
+Ruleset"). `tools/ci/host-merge.sh` enables auto-merge with
+`gh pr merge --auto --merge`; if GitHub rejects that, it falls back to the REST
+merge endpoint, which still fails while a required check is failing or pending.
+Leave the PR open, fix the failing `ci` job (see the table above), and it merges
+when green — or merge by hand once `ci` passes:
 
 ```bash
 gh pr merge <pr-number> --merge --repo Cairnstew-Projects/nixos-config
@@ -332,7 +347,7 @@ gh pr merge <pr-number> --merge --repo Cairnstew-Projects/nixos-config
 - `skills/git-repo-management.md` — Branch-per-host model, gitRepoSync service, conflict strategies
 - `skills/deploy-workflow.md` — Deployment and activation workflow
 - `AGENTS.md` §9 Style & Lint — Formatting rules and conventions
-- `.github/workflows/README.md` — Full CI pipeline documentation
+- `STRUCTURE.md` § `.github/` — current workflow and composite-action inventory
 
 ---
 

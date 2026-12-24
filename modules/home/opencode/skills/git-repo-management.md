@@ -58,17 +58,21 @@ The `nixos-config` repo uses a **branch-per-host** model:
 
 ```
 host commit → gitreposync autoPush → origin/<host>
-    → merge-per-host.yml (validate + auto-PR) → master
+    → host-branch-merge.yml (validate check-eval.sh <host> + PR) → master
     → gitreposync mergeUpstream (ff-only) → other host branches
 ```
 
 - Each host stays on `origin/<hostname>` (`branch = config.networking.hostName`,
   `autoPush = true`, `mergeUpstream = "master"` in `modules/nixos/common.nix`).
-- CI (`merge-per-host.yml`) validates the pushed host and auto-merges a PR to
-  `master`. Full docs: `modules/nixos/gitreposync/README.md` and
-  `.github/workflows/README.md`.
-- **When adding a host**, add its branch to `merge-per-host.yml`
-  `on.push.branches`, or it will push but never be merged into `master`.
+- CI (`host-branch-merge.yml` + `tools/ci/host-merge.sh`, rebuilt 2026-12-23)
+  validates the pushed host (`tools/ci/check-eval.sh <host>`), opens/updates the
+  `<host> → master` PR and enables auto-merge; branch protection requires the
+  aggregate `ci` check from `ci.yml`. Full docs:
+  `modules/nixos/gitreposync/README.md`.
+- **When adding a host**, add its branch to `host-branch-merge.yml`
+  (`on.push.branches` and `workflow_dispatch.inputs.host.options`) and to
+  `tools/ci/host-merge.sh`'s host case, or it will push but never be merged
+  into `master`.
 - **Caveat:** `mergeUpstream` is hard-coded `--ff-only` — a host with unmerged
   local commits (or a dirty tree) skips the master merge until its own PR lands.
 
