@@ -148,7 +148,7 @@ git push
 This triggers the **branch-per-host CI pipeline**:
 
 ```
-push to origin/<host> → host-branch-merge.yml validates (check-eval.sh <host>) → PR to master (auto-merge) → ci status check gates the merge
+push to origin/<host> → host-branch-merge.yml validates (check-eval.sh <host>) → PR to master → auto-merge (required ci check gates the merge)
 ```
 
 **Important:** Never push directly to `master`. Always push to your host branch and let CI create the PR.
@@ -163,8 +163,11 @@ driving `tools/ci/host-merge.sh`) runs on pushes to host branches (`desktop`,
 3. Enables auto-merge (`gh pr merge --auto --merge`); if GitHub rejects
    auto-merge it falls back to `PUT /pulls/<pr>/merge`
 
-The PR's required `ci` check (from `.github/workflows/ci.yml`) is what gates the
-merge; if checks fail or the PR conflicts with `master`, the PR stays open.
+The PR's required `ci` check from `.github/workflows/ci.yml` (static checks,
+flake + host eval, nixtests) gates the merge: `gh pr merge --auto --merge`
+merges once `ci` is green, and if GitHub rejects auto-merge `host-merge.sh`
+falls back to the REST merge endpoint. If `ci` fails or the PR conflicts with
+`master`, the PR stays open.
 
 #### When Your Branch Falls Behind Master
 
@@ -330,12 +333,13 @@ The workflow will create a new PR and attempt to merge it.
 
 ### Auto-merge PR is rejected ("unstable status" / required check pending)
 
-`master` is protected with the required status check `ci` (ruleset "Main Branch
-Ruleset"). `tools/ci/host-merge.sh` enables auto-merge with
+`master` has classic branch protection requiring the `ci` status check (GitHub
+Actions); the ruleset "Main Branch Ruleset" additionally blocks deletion and
+force-push. `tools/ci/host-merge.sh` enables auto-merge with
 `gh pr merge --auto --merge`; if GitHub rejects that, it falls back to the REST
-merge endpoint, which still fails while a required check is failing or pending.
-Leave the PR open, fix the failing `ci` job (see the table above), and it merges
-when green — or merge by hand once `ci` passes:
+merge endpoint, which still refuses while the required `ci` check is failing or
+pending. Leave the PR open, fix the failing `ci` job (see the table above); it
+merges when `ci` turns green — or merge by hand once `ci` passes:
 
 ```bash
 gh pr merge <pr-number> --merge --repo Cairnstew-Projects/nixos-config

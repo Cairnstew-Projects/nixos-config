@@ -66,8 +66,9 @@ host commit → gitreposync autoPush → origin/<host>
   `autoPush = true`, `mergeUpstream = "master"` in `modules/nixos/common.nix`).
 - CI (`host-branch-merge.yml` + `tools/ci/host-merge.sh`, rebuilt 2026-12-23)
   validates the pushed host (`tools/ci/check-eval.sh <host>`), opens/updates the
-  `<host> → master` PR and enables auto-merge; branch protection requires the
-  aggregate `ci` check from `ci.yml`. Full docs:
+  `<host> → master` PR and enables auto-merge (falling back to a direct REST
+  merge if auto-merge is rejected); the PR's required `ci` check
+  (`.github/workflows/ci.yml`) gates the merge. Full docs:
   `modules/nixos/gitreposync/README.md`.
 - **When adding a host**, add its branch to `host-branch-merge.yml`
   (`on.push.branches` and `workflow_dispatch.inputs.host.options`) and to
