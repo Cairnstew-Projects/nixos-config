@@ -1586,11 +1586,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798071621,
-        "narHash": "sha256-f1+THZZ6PhfBqEuJQGaUvBX2z2rVnDo30QbjX7lk4U4=",
+        "lastModified": 1798071789,
+        "narHash": "sha256-XTZEu+k7WtofmdvRA1V3fpV/giy7cZLnv+I/UoV4/+w=",
         "owner": "Cairnstew",
         "repo": "spotify-playlist-manager",
-        "rev": "66e6d2ac27f5c22d9ed11b70cdf01db393843ce0",
+        "rev": "d7a22ee67e450010544be5e610d7f05a380aa25c",
         "type": "github"
       },
       "original": {
