@@ -75,6 +75,15 @@
           "outcome": "pending"
         }
       ]
+    },
+    "pr-271": {
+      "attempts": [
+        {
+          "issue": 271,
+          "at": "2026-12-24T12:54:07.8128355Z",
+          "outcome": "pending"
+        }
+      ]
     }
   },
   "events": [
@@ -140,6 +149,12 @@
       "fingerprint": "ccd1ba1ca96f0113",
       "issue": 270,
       "at": "2026-12-24T12:51:58.684824995Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-271",
+      "issue": 271,
+      "at": "2026-12-24T12:54:07.8128355Z"
     }
   ]
 }
