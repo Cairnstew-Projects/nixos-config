@@ -430,3 +430,19 @@ mcp.my-server = {
   (`grep -n "\.run(" <server>/server.py`). That one line decides between "a
   config block" and "a derivation", and `status=failed` from opencode carries no
   stderr detail either way.
+
+### 2026-12-24 — module-owned MCP servers register from their own module, not the central opencode config
+- Lesson: every "Adding an MCP Server" section above points at the `mcp` block
+  inside `modules/home/opencode/config.nix` (`:51-67`). A server that belongs to
+  a program module instead assigns `my.programs.opencode.mcp.<name>` from that
+  module (the option is consumed centrally at
+  `modules/home/opencode/config.nix:334-343`): see `goals`
+  (`modules/home/goals/config.nix:17`) and `modpack`
+  (`modules/home/modpack/config.nix:18`), each `lib.mkIf cfg.enable` with the
+  interpreter path as an absolute store path. Following this skill literally
+  would put a module-owned server in the wrong layer and couple the opencode
+  module to the program module.
+- Fix: when the server belongs to a module, add the `mcp.<name>` block in that
+  module's config (guarded by that module's enable option, absolute command
+  paths) and let the central `my.programs.opencode.mcp` mapping render it; only
+  edit `modules/home/opencode/config.nix` for opencode-only servers.
