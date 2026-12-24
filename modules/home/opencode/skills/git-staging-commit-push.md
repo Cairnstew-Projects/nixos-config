@@ -148,7 +148,7 @@ git push
 This triggers the **branch-per-host CI pipeline**:
 
 ```
-push to origin/<host> → host-branch-merge.yml validates (check-eval.sh <host>) → PR to master → auto-merge (direct REST fallback)
+push to origin/<host> → host-branch-merge.yml validates (check-eval.sh <host>) → PR to master → auto-merge (required ci check gates the merge)
 ```
 
 **Important:** Never push directly to `master`. Always push to your host branch and let CI create the PR.
@@ -163,11 +163,11 @@ driving `tools/ci/host-merge.sh`) runs on pushes to host branches (`desktop`,
 3. Enables auto-merge (`gh pr merge --auto --merge`); if GitHub rejects
    auto-merge it falls back to `PUT /pulls/<pr>/merge`
 
-The workflow's own host eval is the merge gate: `gh pr merge --auto --merge`
-merges once `check-eval.sh <host>` has passed, or falls back to the REST merge
-endpoint if auto-merge is rejected. The PR's `ci` run (`.github/workflows/ci.yml`)
-reports separately and is not currently a required check in the `master` ruleset;
-if the PR conflicts with `master`, the merge fails and the PR stays open.
+The PR's required `ci` check from `.github/workflows/ci.yml` (static checks,
+flake + host eval, nixtests) gates the merge: `gh pr merge --auto --merge`
+merges once `ci` is green, and if GitHub rejects auto-merge `host-merge.sh`
+falls back to the REST merge endpoint. If `ci` fails or the PR conflicts with
+`master`, the PR stays open.
 
 #### When Your Branch Falls Behind Master
 
@@ -180,7 +180,7 @@ git merge origin/master
 git push origin <your-branch>
 ```
 
-The workflow will reuse the open PR (or open a fresh one) and merge it once the host eval passes.
+The workflow will reuse the open PR (or open a fresh one) and merge it once `ci` passes.
 
 ### Step 7: Monitor CI
 
@@ -331,15 +331,15 @@ git push origin <your-branch>
 
 The workflow will create a new PR and attempt to merge it.
 
-### Auto-merge PR is rejected ("unstable status" / checks pending)
+### Auto-merge PR is rejected ("unstable status" / required check pending)
 
-The `master` ruleset currently has no required status checks (only
-deletion/non-fast-forward). `tools/ci/host-merge.sh` first tries
-`gh pr merge --auto --merge`; if GitHub rejects it (e.g. "unstable status" while
-the PR's checks are pending), the script falls back to the REST merge endpoint
-after its own `check-eval.sh <host>` validation has passed. If that merge fails
-(e.g. conflict with `master` or a newly added required check is red), the PR
-stays open; fix the cause and rerun, or merge by hand:
+`master` has classic branch protection requiring the `ci` status check (GitHub
+Actions); the ruleset "Main Branch Ruleset" additionally blocks deletion and
+force-push. `tools/ci/host-merge.sh` enables auto-merge with
+`gh pr merge --auto --merge`; if GitHub rejects that, it falls back to the REST
+merge endpoint, which still refuses while the required `ci` check is failing or
+pending. Leave the PR open, fix the failing `ci` job (see the table above); it
+merges when `ci` turns green — or merge by hand once `ci` passes:
 
 ```bash
 gh pr merge <pr-number> --merge --repo Cairnstew-Projects/nixos-config
