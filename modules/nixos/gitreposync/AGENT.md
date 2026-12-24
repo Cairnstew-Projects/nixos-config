@@ -113,8 +113,9 @@ host commit → autoPush → origin/<host> → host-branch-merge.yml (validate c
   `autoPush = true`, `mergeUpstream = "master"`).
 - CI half: `.github/workflows/host-branch-merge.yml` validates the pushed host
   (`bash tools/ci/check-eval.sh "$HOST"`) and `tools/ci/host-merge.sh` opens or
-  reuses a PR `<host> → master` with auto-merge; the required `ci` check from
-  `.github/workflows/ci.yml` gates the merge.
+  reuses a PR `<host> → master` and enables auto-merge (falling back to a direct
+  REST merge if GitHub rejects auto-merge); the workflow's host eval is the
+  merge gate.
 - Full end-to-end description: `README.md`; CI inventory: `STRUCTURE.md`
   § `.github/`.
 

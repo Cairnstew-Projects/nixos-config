@@ -63,12 +63,13 @@
               ;;
             static|flake|tests|ci)
               shift
+              if [ "''${1:-}" = "--" ]; then shift; fi
               echo "==> Running act for job: $JOB"
               echo "    Workflow: $WORKFLOW"
               echo ""
               exec act --bind -P ubuntu-latest=act-fixed:latest --action-offline-mode -j "$JOB" -W "$WORKFLOW" "$@"
               ;;
-            --*)
+            -*)
               # A bare `--` separates the job from act flags; drop it.
               if [ "$JOB" = "--" ]; then shift; fi
               echo "==> Running act for workflow: $WORKFLOW (with flags)"

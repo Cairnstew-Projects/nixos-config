@@ -83,9 +83,11 @@ host commit ──autoPush──▶ origin/<hostname> ──host-branch-merge.ym
    triggers on push to any per-host branch (`desktop`, `laptop`, `server`,
    `wsl`, `minimal`, `oracle`). It validates the affected host
    (`bash tools/ci/check-eval.sh "$HOST"`), then `tools/ci/host-merge.sh`
-   creates/reuses a PR `<host> → master` and enables auto-merge. The PR's
-   required `ci` check (`.github/workflows/ci.yml`: static checks, flake +
-   host eval, nixtests) gates the merge, so auto-merge only lands once green.
+   creates/reuses a PR `<host> → master` and enables auto-merge (falling back to
+   a direct REST merge if GitHub rejects auto-merge). The workflow's host eval is
+   the merge gate; the PR's `ci` run (`.github/workflows/ci.yml`: static checks,
+   flake + host eval, nixtests) runs alongside but is not currently a required
+   check in the `master` ruleset.
 
 3. **Master CI**: on push to `master`, `ci.yml` runs the static checks
    (actionlint + Nix formatting), evaluates every host, and runs the nixtests.
