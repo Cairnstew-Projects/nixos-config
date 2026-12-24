@@ -48,6 +48,15 @@
           "outcome": "pending"
         }
       ]
+    },
+    "pr-266": {
+      "attempts": [
+        {
+          "issue": 266,
+          "at": "2026-12-24T01:41:25.188062341Z",
+          "outcome": "pending"
+        }
+      ]
     }
   },
   "events": [
@@ -95,6 +104,12 @@
       "fingerprint": "pr-265",
       "issue": 265,
       "at": "2026-12-24T01:08:10.239393422Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-266",
+      "issue": 266,
+      "at": "2026-12-24T01:41:25.188062341Z"
     }
   ]
 }
