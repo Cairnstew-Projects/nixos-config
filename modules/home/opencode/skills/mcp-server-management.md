@@ -433,7 +433,7 @@ mcp.my-server = {
 
 ### 2026-12-24 — module-owned MCP servers register from their own module, not the central opencode config
 - Lesson: every "Adding an MCP Server" section above points at the `mcp` block
-  inside `modules/home/opencode/config.nix` (`:51-67`). A server that belongs to
+  inside `modules/home/opencode/config.nix` (`:592-681`). A server that belongs to
   a program module instead assigns `my.programs.opencode.mcp.<name>` from that
   module (the option is consumed centrally at
   `modules/home/opencode/config.nix:334-343`): see `goals`
