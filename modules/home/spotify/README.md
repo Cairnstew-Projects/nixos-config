@@ -90,7 +90,7 @@ Add to your waybar style:
 The now-playing widget uses the `spotify-playlist-manager` Python package
 for Spotify API interaction. If the Spotify API changes or you need to fix/add
 features to the widget, make the change in the upstream checkout
-(`~/Projects/spotify-playlist-manager`), push it, then re-pin the
+(`~/Projects/spotify-toolkit`), push it, then re-pin the
 `spotify-playlist-manager` flake input (`nix flake lock --update-input
 spotify-playlist-manager`). No part of that implementation lives in this repo.
 

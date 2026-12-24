@@ -81,7 +81,7 @@ in
             The spotify-playlist-manager package (upstream flake input).
             Provides the `spotify-playlist-manager waybar upvote` CLI used by
             the waybar module. The upstream is developed in its own checkout
-            (`~/Projects/spotify-playlist-manager`); see modules/AGENT.md §4.2.
+            (`~/Projects/spotify-toolkit`); see modules/AGENT.md §4.2.
           '';
         };
       };

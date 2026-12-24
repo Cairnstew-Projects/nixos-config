@@ -1586,16 +1586,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1798073601,
-        "narHash": "sha256-g8bAmBDBYBqkkUP3m9Q7q00qbo0MlMEbJaBcM2/bj6M=",
-        "owner": "Cairnstew",
-        "repo": "spotify-playlist-manager",
-        "rev": "5bccb1d8821a65070cdbc63533f163e07bc751f0",
+        "lastModified": 1798115798,
+        "narHash": "sha256-Sc8aESqum87OZDop/VFwyIU0jXKfJy8+JEEL51MfLPk=",
+        "owner": "Cairnstew-Projects",
+        "repo": "spotify-toolkit",
+        "rev": "1da99d35c8722d5307bac90e08496faed6da908f",
         "type": "github"
       },
       "original": {
-        "owner": "Cairnstew",
-        "repo": "spotify-playlist-manager",
+        "owner": "Cairnstew-Projects",
+        "repo": "spotify-toolkit",
         "type": "github"
       }
     },
