@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "fingerprints": {
+    "pr-262": {
+      "attempts": [
+        {
+          "issue": 262,
+          "at": "2026-12-24T00:23:32.133946353Z",
+          "outcome": "pending"
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "type": "attempt",
+      "fingerprint": "pr-262",
+      "issue": 262,
+      "at": "2026-12-24T00:23:32.133946353Z"
+    }
+  ]
+}
