@@ -63,7 +63,10 @@
             echo "=========================================="
             
             local failed=0
-            for host in laptop server wsl; do
+            local host dir
+            for dir in configurations/nixos/*/; do
+              [ -f "''${dir}default.nix" ] || continue
+              host="$(basename "$dir")"
               echo ""
               echo "→ Evaluating $host..."
               if nix eval ".#nixosConfigurations.$host.config.system.build.toplevel" --json > /dev/null 2>&1; then

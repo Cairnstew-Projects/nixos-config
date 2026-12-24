@@ -70,7 +70,7 @@ my.services.gitRepoSync = {
 This flake uses a **branch-per-host rollout** model for the `nixos-config` repo:
 
 ```
-host commit ──autoPush──▶ origin/<hostname> ──merge-per-host.yml──▶ master ──mergeUpstream──▶ other host branches
+host commit ──autoPush──▶ origin/<hostname> ──host-branch-merge.yml──▶ master ──mergeUpstream──▶ other host branches
 ```
 
 1. **Host → own branch**: configured in `modules/nixos/common.nix` with
@@ -79,15 +79,16 @@ host commit ──autoPush──▶ origin/<hostname> ──merge-per-host.yml�
    branch, attempts a fast-forward merge of `master`, then pushes committed
    changes to `origin/<hostname>`. (It pushes commits — it does not commit.)
 
-2. **CI checks + auto-merge to master**: `.github/workflows/merge-per-host.yml`
-   triggers on push to any per-host branch. It validates the affected host
-   (`nix build ".#nixosConfigurations.<host>.config.system.build.toplevel" --dry-run`),
-   then creates/updates a PR `<host> → master` and enables auto-merge.
-   `smart-ci.yml` runs its path-aware checks on the PR, so auto-merge only
-   lands once they are green.
+2. **CI checks + auto-merge to master**: `.github/workflows/host-branch-merge.yml`
+   triggers on push to any per-host branch (`desktop`, `laptop`, `server`,
+   `wsl`, `minimal`, `oracle`). It validates the affected host
+   (`bash tools/ci/check-eval.sh "$HOST"`), then `tools/ci/host-merge.sh`
+   creates/reuses a PR `<host> → master` and enables auto-merge. The PR's
+   required `ci` check (`.github/workflows/ci.yml`: static checks, flake +
+   host eval, nixtests) gates the merge, so auto-merge only lands once green.
 
-3. **Master full CI**: on push to `master`, `smart-ci.yml` runs everything
-   (eval all hosts, builds, tests, Cachix caching).
+3. **Master CI**: on push to `master`, `ci.yml` runs the static checks
+   (actionlint + Nix formatting), evaluates every host, and runs the nixtests.
 
 4. **Other hosts pull**: each other host's sync merges `master` into its own
    branch via `mergeUpstream` (always `--ff-only`).
@@ -107,9 +108,11 @@ host commit ──autoPush──▶ origin/<hostname> ──merge-per-host.yml�
 
 ### Maintenance when adding a new host
 
-- Add the new hostname to `on.push.branches` in
-  `.github/workflows/merge-per-host.yml`. Hosts not listed are pushed by
-  `autoPush` but are never merged into `master`.
+- Add the new hostname to `on.push.branches` and the
+  `workflow_dispatch.inputs.host.options` list in
+  `.github/workflows/host-branch-merge.yml`, and to the host `case` in
+  `tools/ci/host-merge.sh`. Hosts not listed are pushed by `autoPush` but are
+  never merged into `master`.
 - The `branch` / `mergeUpstream` defaults in `common.nix` follow the hostname
   automatically — no per-host config needed.
 

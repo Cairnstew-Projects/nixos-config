@@ -434,25 +434,24 @@ Nix test suites.
 
 ## .github/
 
-GitHub Actions workflows.
+GitHub Actions workflows and composite actions (rebuilt 2026-12-23 on
+opencode-ci; the old workflow set is archived under `archive/github-workflows/`).
+Policy for the opencode-ci callers lives in the repo-root `.opencode-ci.json`.
 
 | File | Description |
 |------|-------------|
-| `workflows/build-cache.yml` | Binary cache building |
-| `workflows/ci.yml` | Main CI workflow |
-| `workflows/cleanup-cachix.yml` | Cachix cleanup |
-| `workflows/format-check.yml` | Format checking |
-| `workflows/health-check.yml` | Health checks |
-| `workflows/local-verify.yml` | Local verification jobs (act) |
-| `workflows/merge-per-host.yml` | Per-host branch merge/PR automation |
-| `workflows/module-lint.yml` | Module lint checks |
-| `workflows/package-check.yml` | Package checks |
-| `workflows/pr-checks.yml` | PR validation |
-| `workflows/release-nixos-iso.yml` | ISO release |
-| `workflows/smart-ci.yml` | Smart CI (eval via `nix eval`) |
-| `workflows/template-validate.yml` | Template validation |
-| `workflows/update-flake.yml` | Flake update automation |
-| `workflows/README.md` | Workflow documentation |
+| `workflows/ci.yml` | Repo CI: actionlint + format, flake metadata + per-host eval, nixtests, aggregate `ci` status check |
+| `workflows/host-branch-merge.yml` | Validate a pushed host branch (`check-eval.sh <host>`), open/update `<host> → master` PR, enable auto-merge |
+| `workflows/opencode-ci.yml` | opencode-ci event + dispatch caller (issues, PR review, push gate, `workflow_dispatch` tasks) |
+| `workflows/opencode-scheduled.yml` | opencode-ci daily schedule (implement/harden/docs/slop) |
+| `workflows/opencode-failure-review.yml` | Failure sweep + bounded repair (`workflow_run` + daily schedule) |
+| `workflows/release-digest.yml` | `repo.released` receiver: append a release to the upstream digest issue |
+| `workflows/upstream-receive.yml` | `upstream.issue.changed` receiver: apply upstream transitions locally |
+| `workflows/upstream-setup.yml` | One-click upstream onboarding: labels + doctor check |
+| `actions/setup-nix/action.yml` | Pinned Nix install + flake.lock-keyed store cache |
+| `actions/check-format/action.yml` | Wrapper for `tools/ci/check-format.sh` |
+| `actions/check-eval/action.yml` | Wrapper for `tools/ci/check-eval.sh` |
+| `actions/check-nixtests/action.yml` | Wrapper for `tools/ci/check-nixtests.sh` |
 
 ## .opencode/
 

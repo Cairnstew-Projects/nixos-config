@@ -406,7 +406,7 @@ but the guard pattern is still required for any secret that may not exist on eve
 | Update the primary inputs only | `nix run .#update` (nixpkgs, home-manager, nixos-unified, helium) |
 | Update a specific input | `nix flake update <input>` |
 | Format the tree | `nix fmt` |
-| Build a host (CI) | `nix build .#<host>` (ci.yml matrix: laptop/server/wsl) |
+| Build a host (CI) | `nix build .#<host>` — CI (`ci.yml`) evaluates all hosts via `tools/ci/check-eval.sh`; it does not build |
 | Check flake | `nix flake check --no-build` |
 | Deploy a host | `just deploy-run <host> <target>` (or `nix run .#deploy-<host> -- <target>`) |
 | Run nixtest suites | `nix run .#nixtests-run` |

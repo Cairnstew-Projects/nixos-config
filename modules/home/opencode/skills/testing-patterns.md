@@ -147,17 +147,16 @@ causes "option does not exist" errors. It is only for agents/tooling.
 
 ## CI Integration
 
-GitHub Actions workflows in `.github/workflows/`:
-- `ci.yml` — Full CI (cron): `nix build .#laptop|server|wsl` + devShell builds; its `flake-check` job is commented out (fails on secret path resolution in CI)
-- `build-cache.yml` — Daily binary cache warm-up builds for laptop/server/wsl
-- `format-check.yml` — nixpkgs-fmt formatting
-- `pr-checks.yml` — PR validation workflow
-- `local-verify.yml` — Eval-only checks (`eval-check`, `format-check`, `lint-nix`, `flake-check`) for local verification
-Local CI simulation with `just act*` commands (runs `local-verify.yml`):
+GitHub Actions workflows in `.github/workflows/` (rebuilt 2026-12-23 on
+opencode-ci; old workflows live in `archive/github-workflows/`):
+- `ci.yml` — Repo CI: `static checks` (actionlint + Nix formatting), `flake + host eval` (flake metadata + `tools/ci/check-eval.sh` over all six hosts), `nixtests` (`tools/ci/check-nixtests.sh`), and the aggregate `ci` status check
+- `host-branch-merge.yml` — validates a pushed host branch (`tools/ci/check-eval.sh <host>`), opens/updates the `<host> → master` PR and enables auto-merge
+- `opencode-ci.yml` / `opencode-scheduled.yml` / `opencode-failure-review.yml` — opencode-ci event/PR/push gate, daily schedule, and failure sweep
+Local CI simulation with `just act*` commands (runs `ci.yml` via act):
 ```bash
-just act            # Run all local-verify jobs
-just act-eval       # Eval check only
-just act-format     # Format check only
-just act-lint       # Lint check only
-just act-flake      # Flake check only
+just act            # Run all ci.yml jobs
+just act-static     # static checks (actionlint + format)
+just act-flake      # flake + host eval
+just act-tests      # nixtests
+just act-list       # list ci.yml jobs
 ```
