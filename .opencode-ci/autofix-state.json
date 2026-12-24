@@ -93,6 +93,15 @@
           "outcome": "pending"
         }
       ]
+    },
+    "pr-273": {
+      "attempts": [
+        {
+          "issue": 273,
+          "at": "2026-12-24T23:54:22.394691617Z",
+          "outcome": "pending"
+        }
+      ]
     }
   },
   "events": [
@@ -170,6 +179,12 @@
       "fingerprint": "pr-272",
       "issue": 272,
       "at": "2026-12-24T23:44:38.236956023Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-273",
+      "issue": 273,
+      "at": "2026-12-24T23:54:22.394691617Z"
     }
   ]
 }
