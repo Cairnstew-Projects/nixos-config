@@ -197,7 +197,7 @@ Singleton {
                 scanning: Nmcli.scanning,
                 savedConnections: (Nmcli.savedConnections || []).length,
                 activeSsid: Nmcli.active ? Nmcli.active["ssid"] : null,
-                networks: (Nmcli.networks || []).slice(0, 30).map(n => ({ ssid: n["ssid"], signal: n["signal"], security: n["security"], active: n["active"] }))
+                networks: (Nmcli.networks || []).slice(0, 30).map(n => ({ ssid: n["ssid"], signal: n["strength"], security: n["security"], active: n["active"] }))
             }), null),
             vpn: _safe(() => ({ connected: VPN.connected, connecting: VPN.connecting, disconnecting: VPN.disconnecting, provider: VPN.providerName, server: VPN.serverLocation }), null),
             bluetooth: _safe(() => ({ enabled: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter["enabled"] : false, devices: (Bluetooth.devices && Bluetooth.devices.values ? Bluetooth.devices.values : []).map(d => ({ name: d.name, connected: d.connected, bonded: d.bonded })) }), null),

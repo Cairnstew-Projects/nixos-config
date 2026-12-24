@@ -221,7 +221,7 @@ TOOLS = [
     _tool("hypr_dispatch", "Run `hyprctl dispatch <args>`. Gate: allowHyprDispatch.", {"args": {"type": "array", "items": _STR}, "timeout": _NUM}, ["args"], destructive=True),
     _tool("spotify_ui", "Run the spotify-playlist-manager desktop JSON surface (`spotify ui <subcommand>`). Only read-only subcommands unless allowBackendActions.", {"subcommand": _STR, "args": {"type": "array", "items": _STR}}, ["subcommand"], read_only=True),
     _tool("spotify_logs", "Read/filter the structured spotify-playlist-manager log (spm.log).", {"lines": _INT, "min_level": _STR, "contains": _STR}, read_only=True),
-    _tool("dev_overlay_sync", "Build the writable dev-shell overlay from the installed shell tree + repo QML symlinks (no service change).", read_only=True),
+    _tool("dev_overlay_sync", "Build the writable dev-shell overlay from the installed shell tree + repo QML symlinks (no service change). Gate: allowDevShell."),
     _tool("dev_start", "Stop caelestia.service and run the dev-shell overlay (gated by allowDevShell).", destructive=True),
     _tool("dev_stop", "Kill the dev shell and restore caelestia.service (gated by allowDevShell).", destructive=True),
     _tool("dev_status", "Dev-shell status (pid, overlay, service state, recent QML errors).", read_only=True),
@@ -229,7 +229,7 @@ TOOLS = [
     _tool("dev_reload", "Reload the dev shell: touch QML files, restart the overlay shell, or re-sync the overlay.", {"mode": {"type": "string", "enum": ["touch", "restart", "sync"], "default": "touch"}}, destructive=True),
     _tool("dev_diff_installed", "Diff repo Spotify assets against what is installed in the current package.", read_only=True),
     _tool("dev_promote", "Report repo git state + promote steps (commit/lock/rebuild) without performing them.", read_only=True),
-    _tool("qml_probe", "Run a QML snippet in an isolated Quickshell probe (offscreen by default), returning logs/errors.", {"qml": _STR, "timeout": {"type": "number", "default": 10}, "offscreen": _BOOL, "shell_base": _BOOL}, ["qml"]),
+    _tool("qml_probe", "Run a QML snippet in an isolated Quickshell probe (offscreen by default), returning logs/errors. Gate: allowDevShell.", {"qml": _STR, "timeout": {"type": "number", "default": 10}, "offscreen": _BOOL, "shell_base": _BOOL}, ["qml"]),
 ]
 
 TOOL_GATES = {
@@ -237,9 +237,11 @@ TOOL_GATES = {
     "ui_type": "allowInput",
     "shell_restart": "allowServiceRestart",
     "hypr_dispatch": "allowHyprDispatch",
+    "dev_overlay_sync": "allowDevShell",
     "dev_start": "allowDevShell",
     "dev_stop": "allowDevShell",
     "dev_reload": "allowDevShell",
+    "qml_probe": "allowDevShell",
 }
 
 

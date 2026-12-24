@@ -44,6 +44,7 @@ class DevManager:
         self.statefile = self.root / "state.json"
         self.metafile = self.root / "overlay.json"
         self.envfile = self.root / "env.json"
+        self._proc: subprocess.Popen | None = None
 
     # ── paths / metadata ────────────────────────────────────────────────────
     def _installed_tree(self) -> Path:
@@ -195,6 +196,8 @@ class DevManager:
             pid = int(self.pidfile.read_text(encoding="utf-8").strip())
         except (OSError, ValueError):
             return None
+        if self._proc is not None and self._proc.pid == pid:
+            return pid if self._proc.poll() is None else None
         try:
             os.kill(pid, 0)
             return pid
@@ -265,6 +268,7 @@ class DevManager:
                 start_new_session=True,
                 env=env,
             )
+        self._proc = proc
         self.pidfile.write_text(str(proc.pid), encoding="utf-8")
         return proc, offset
 
@@ -320,6 +324,7 @@ class DevManager:
         pid = self._dev_pid()
         if not pid:
             return False
+        proc = self._proc if self._proc is not None and self._proc.pid == pid else None
         try:
             os.killpg(os.getpgid(pid), signal.SIGTERM)
         except OSError:
@@ -329,16 +334,27 @@ class DevManager:
                 pass
         deadline = time.time() + 6
         while time.time() < deadline:
-            try:
-                os.kill(pid, 0)
-            except OSError:
-                break
+            if proc is not None:
+                if proc.poll() is not None:
+                    break
+            else:
+                try:
+                    os.kill(pid, 0)
+                except OSError:
+                    break
             time.sleep(0.2)
         else:
             try:
                 os.killpg(os.getpgid(pid), signal.SIGKILL)
             except OSError:
                 pass
+            if proc is not None:
+                try:
+                    proc.wait(timeout=2)
+                except (subprocess.TimeoutExpired, OSError):
+                    pass
+        if proc is not None:
+            self._proc = None
         try:
             self.pidfile.unlink()
         except OSError:

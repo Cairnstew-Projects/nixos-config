@@ -267,8 +267,17 @@ class UiOps:
                     matched = self._matches(kw.get("expect"), last)
                 elif kind == "plugin":
                     st = self.automation.plugin_state(kw["plugin"])
-                    last = self._dig(st, kw.get("key", ""))
-                    matched = self._matches(kw.get("expect"), last)
+                    if isinstance(st, dict) and st.get("ok") is False:
+                        last = st
+                        matched = False
+                    else:
+                        state = (
+                            st.get("state")
+                            if isinstance(st, dict) and "state" in st
+                            else st
+                        )
+                        last = self._dig(state, kw.get("key", ""))
+                        matched = self._matches(kw.get("expect"), last)
                 elif kind == "file":
                     p = Path(kw["path"])
                     info = {"exists": p.exists()}

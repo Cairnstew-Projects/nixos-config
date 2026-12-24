@@ -52,7 +52,7 @@ in
     allowLauncherExec = mkBool false "Reserved for executing configured launcher actions.";
     allowHyprDispatch = mkBool false "Expose hypr_dispatch (hyprctl dispatch window/workspace actions).";
     allowNetworkConnect = mkBool false "Reserved for Wi-Fi/VPN connect actions (credentials).";
-    allowDevShell = mkBool false "Expose dev_start/dev_stop/dev_reload (stops caelestia.service while the dev shell runs).";
+    allowDevShell = mkBool false "Expose dev_overlay_sync/dev_start/dev_stop/dev_reload and qml_probe (dev_start stops caelestia.service while the dev shell runs).";
     allowBackendActions = mkBool false "Allow mutating spotify ui subcommands (play/rate/volume/shuffle/sync).";
 
     cacheDir = lib.mkOption {
