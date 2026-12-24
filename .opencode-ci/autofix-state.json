@@ -19,6 +19,15 @@
           "ci": "green"
         }
       ]
+    },
+    "pr-263": {
+      "attempts": [
+        {
+          "issue": 263,
+          "at": "2026-12-24T00:43:20.624226406Z",
+          "outcome": "pending"
+        }
+      ]
     }
   },
   "events": [
@@ -40,6 +49,12 @@
       "type": "attempt",
       "fingerprint": "flow-feature",
       "at": "2026-12-24T00:40:06.299432489Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-263",
+      "issue": 263,
+      "at": "2026-12-24T00:43:20.624226406Z"
     }
   ]
 }
