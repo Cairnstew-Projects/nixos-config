@@ -27,7 +27,7 @@
   # go in that repo's own checkout. Run `nix flake lock --update-input
   # spotify-playlist-manager` after an upstream push.
   upstream = {
-    repo = "spotify-playlist-manager";
+    repo = "github:Cairnstew-Projects/spotify-toolkit";
     mode = "wrapped";
     flakeInput = "spotify-playlist-manager";
   };

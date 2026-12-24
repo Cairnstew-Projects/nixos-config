@@ -213,12 +213,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Spotify playlist manager — Python wrapper + CLI + Waybar/Hyprland widgets.
-    # Developed in its own checkout (~/Projects/spotify-playlist-manager); the
-    # home spotify module installs its `spotify-playlist-manager` binary and points
-    # the waybar custom modules at `waybar now/upvote --json`.
+    # Spotify toolkit — playlist/library API + Soloist/MPRIS playback + Caelestia tab.
+    # Developed in its own checkout (~/Projects/spotify-toolkit); the home spotify
+    # module installs its `spotify-playlist-manager` binary and points the waybar
+    # custom modules at `waybar now/upvote --json`.
     spotify-playlist-manager = {
-      url = "github:Cairnstew/spotify-playlist-manager";
+      url = "github:Cairnstew-Projects/spotify-toolkit";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

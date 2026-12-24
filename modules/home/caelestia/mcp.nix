@@ -64,8 +64,8 @@ in
 
     spotifyRepo = lib.mkOption {
       type = lib.types.str;
-      default = "${config.home.homeDirectory}/Projects/spotify-playlist-manager";
-      defaultText = lib.literalExpression ''"''${config.home.homeDirectory}/Projects/spotify-playlist-manager"'';
+      default = "${config.home.homeDirectory}/Projects/spotify-toolkit";
+      defaultText = lib.literalExpression ''"''${config.home.homeDirectory}/Projects/spotify-toolkit"'';
       description = "Checkout used by dev_overlay_sync/dev_diff_installed for live QML work.";
     };
   };
