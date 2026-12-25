@@ -119,6 +119,15 @@
           "outcome": "pending"
         }
       ]
+    },
+    "pr-274": {
+      "attempts": [
+        {
+          "issue": 274,
+          "at": "2026-12-25T00:54:35.098713272Z",
+          "outcome": "pending"
+        }
+      ]
     }
   },
   "events": [
@@ -218,6 +227,12 @@
       "type": "attempt",
       "fingerprint": "flow-harden",
       "at": "2026-12-25T00:34:23.812107429Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-274",
+      "issue": 274,
+      "at": "2026-12-25T00:54:35.098713272Z"
     }
   ]
 }
