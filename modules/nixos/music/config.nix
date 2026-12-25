@@ -24,6 +24,8 @@ let
   # Runtime yt-dlp installer (must live in the flake source so it reads the
   # committed checksums.json of the resolved playlist dir).
   runtimeInstaller = "${flake.inputs.self}/modules/flake-parts/music-install.py";
+  musicCommonDir = pkgs.writeTextDir "music_common.py"
+    (builtins.readFile ../../flake-parts/music_common.py);
 
   # Enabled playlists (host opt-in by key), each with its resolved target dir.
   enabledPlaylists = lib.filterAttrs (_: pl: pl.enable) cfg.playlists;
@@ -87,6 +89,7 @@ let
             script = ''
               set -euo pipefail
               export PATH='${pkgs.yt-dlp}/bin':$PATH
+              export PYTHONPATH='${musicCommonDir}'"''${PYTHONPATH:+:$PYTHONPATH}"
               # systemd does not set TMPDIR for services, so fall back to /tmp
               # (the Nix-build copy in playlist-builder.nix can keep $TMPDIR).
               export HOME="''${TMPDIR:-/tmp}"

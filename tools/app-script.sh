@@ -62,10 +62,13 @@ base_expr="let
   a = builtins.getAttr $APP_JSON apps;
 in"
 
+tmp_err=$(mktemp "${TMPDIR:-/tmp}/app-script.XXXXXX")
+trap 'rm -f "$tmp_err"' EXIT
+
 program_expr="$base_expr a.program"
-if ! PROGRAM=$(nix eval --raw --impure --expr "$program_expr" 2>/tmp/opencode/app-script.err); then
+if ! PROGRAM=$(nix eval --raw --impure --expr "$program_expr" 2>"$tmp_err"); then
   echo "app-script: cannot resolve app '$APP' in '$FLAKE'" >&2
-  cat /tmp/opencode/app-script.err >&2 || true
+  cat "$tmp_err" >&2 || true
   echo "available apps:" >&2
   nix eval --json --impure --expr "$base_expr builtins.attrNames apps" 2>/dev/null | jq -r '.[]' | sed 's/^/  /' >&2 || true
   exit 1

@@ -60,6 +60,54 @@ COMMUNITY_PAGE = "https://thunderstore.io/c/{community}/"
 
 USER_AGENT = "nixos-config-thunderstore/1.0 (+nix flake tooling)"
 
+# --------------------------------------------------------------------------- #
+# Pack workspace helpers (shared by thunderstore-sync and thunderstore-checksums)
+# --------------------------------------------------------------------------- #
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PACKS_ROOT = os.environ.get("THUNDERSTORE_PACKS_DIR") or os.path.join(
+    REPO_ROOT, "modules", "home", "thunderstore", "packs"
+)
+
+
+def live_packs_root() -> str:
+    """Packs are edited in the LIVE working tree, never in the read-only flake
+    snapshot the Nix wrapper runs from. When invoked from the repo root, prefer
+    $PWD; otherwise fall back to THUNDERSTORE_PACKS_DIR / the repo-relative path.
+    """
+    cwd = os.getcwd()
+    if os.path.isfile(os.path.join(cwd, "flake.nix")):
+        return os.path.join(cwd, "modules", "home", "thunderstore", "packs")
+    return PACKS_ROOT
+
+
+def resolve_pack_dir(pack: str, prog: str = "thunderstore") -> str:
+    if os.path.isdir(pack):
+        return os.path.abspath(pack)
+    candidate = os.path.join(live_packs_root(), pack)
+    if os.path.isdir(candidate):
+        return candidate
+    raise SystemExit(
+        f"{prog}: no pack dir for {pack!r} (looked at {pack} and {candidate})"
+    )
+
+
+def read_json(path: str) -> Dict[str, Any]:
+    if not os.path.exists(path):
+        return {}
+    with open(path) as fh:
+        return json.load(fh)
+
+
+def write_json(path: str, payload: Dict[str, Any], dry_run: bool) -> None:
+    body = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    if dry_run:
+        print(f"  would write {path} ({len(body)} bytes)")
+        return
+    with open(path, "w") as fh:
+        fh.write(body)
+    print(f"  wrote {path}")
+
 # Loaders whose mod layout is defined by hardcoded plugin installers in
 # r2modmanPlus / tcli rather than by the ecosystem's `installRules`. Modelled
 # here only for validation + documentation; the Nix side (`lib/loaders.nix`)
@@ -160,7 +208,7 @@ def http_get(url: str, refresh: bool = False, retries: int = 3) -> bytes:
 
     tmp = f"{path}.tmp.{os.getpid()}"
     with open(tmp, "wb") as fh:
-        fh.write(tmp) if False else fh.write(data)
+        fh.write(data)
     os.replace(tmp, path)
     return data
 

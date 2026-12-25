@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { hostname } from "node:os";
 
@@ -51,12 +51,16 @@ function pickLimit(): number {
   return cgroupLimit !== null ? Math.min(bytes, Math.round(cgroupLimit * 0.9)) : bytes;
 }
 
-function memoryLimitArg(bytes: number): string {
+function memoryLimitArgs(bytes: number): string[] {
   const safe = Math.max(512 * 1024 * 1024, bytes);
   // MemorySwapMax=0 makes the eval die at MemoryMax instead of thrashing
   // compressed zram for minutes — a killed eval is recoverable, a wedged
   // host is not.
-  return `systemd-run --user --scope -p MemoryMax=${safe} -p MemoryHigh=${safe} -p MemorySwapMax=0 --same-dir`;
+  return [
+    "systemd-run", "--user", "--scope",
+    "-p", `MemoryMax=${safe}`, "-p", `MemoryHigh=${safe}`,
+    "-p", "MemorySwapMax=0", "--same-dir",
+  ];
 }
 
 export default {
@@ -82,8 +86,7 @@ export default {
       ? Math.round(args.memoryLimitGB * 1024 ** 3)
       : pickLimit();
     const limitGb = bytesToGb(limitBytes);
-    const prefix = memoryLimitArg(limitBytes);
-    const cmd = `${prefix} nix flake check --no-build 2>&1`;
+    const argv = [...memoryLimitArgs(limitBytes), "nix", "flake", "check", "--no-build"];
     const serverNote = hostname() === "server"
       ? "\n\nNOTE: this host has 13 GiB RAM — prefer full flake checks on the desktop. "
         + "Scope to one host with `nix derivation show .#checks.x86_64-linux.build-server`."
@@ -92,11 +95,12 @@ export default {
     try {
       const flakeDir = process.env.PWD || ".";
 
-      const out = execSync(cmd, {
+      const out = execFileSync(argv[0], argv.slice(1), {
         encoding: "utf-8",
         timeout: 120_000,
         cwd: flakeDir,
         maxBuffer: 10 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "pipe"],
       });
 
       return `✓ nix flake check passed (mem limit: ${limitGb}G)\n\n${out}`;

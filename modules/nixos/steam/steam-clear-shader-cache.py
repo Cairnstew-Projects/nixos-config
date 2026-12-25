@@ -22,11 +22,15 @@ STEAM_DIR = Path(os.path.expanduser("~/.steam/steam"))
 
 def steam_running() -> bool:
     for name in ("steam", "steamwebhelper"):
-        result = subprocess.run(
-            ["pgrep", "-u", str(os.getuid()), "-x", name],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        try:
+            result = subprocess.run(
+                ["pgrep", "-u", str(os.getuid()), "-x", name],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return True
         if result.returncode == 0:
             return True
     return False

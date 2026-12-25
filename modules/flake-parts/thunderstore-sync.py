@@ -39,13 +39,6 @@ import sys
 from typing import Any, Dict, List
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Under `nix run` the script lives alone in the store, so the repo-relative
-# default is wrong; the Nix wrapper exports THUNDERSTORE_PACKS_DIR. Invoked from a
-# checkout (or a dev shell) the default below finds the packs.
-REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
-PACKS_ROOT = os.environ.get("THUNDERSTORE_PACKS_DIR") or os.path.join(
-    REPO_ROOT, "modules", "home", "thunderstore", "packs"
-)
 
 
 def load_api() -> Any:
@@ -67,45 +60,6 @@ def load_api() -> Any:
     return module
 
 
-def live_packs_root() -> str:
-    """Packs are edited in the LIVE working tree, never in the read-only flake
-    snapshot the Nix wrapper runs from. When invoked from the repo root, prefer
-    $PWD; otherwise fall back to THUNDERSTORE_PACKS_DIR / the repo-relative path.
-    """
-    cwd = os.getcwd()
-    if os.path.isfile(os.path.join(cwd, "flake.nix")):
-        return os.path.join(cwd, "modules", "home", "thunderstore", "packs")
-    return PACKS_ROOT
-
-
-def resolve_pack_dir(pack: str) -> str:
-    if os.path.isdir(pack):
-        return os.path.abspath(pack)
-    candidate = os.path.join(live_packs_root(), pack)
-    if os.path.isdir(candidate):
-        return candidate
-    raise SystemExit(
-        f"thunderstore: no pack dir for {pack!r} (looked at {pack} and {candidate})"
-    )
-
-
-def read_json(path: str) -> Dict[str, Any]:
-    if not os.path.exists(path):
-        return {}
-    with open(path) as fh:
-        return json.load(fh)
-
-
-def write_json(path: str, payload: Dict[str, Any], dry_run: bool) -> None:
-    body = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    if dry_run:
-        print(f"  would write {path} ({len(body)} bytes)")
-        return
-    with open(path, "w") as fh:
-        fh.write(body)
-    print(f"  wrote {path}")
-
-
 def main(argv: List[str]) -> int:
     ap = argparse.ArgumentParser(
         prog="thunderstore-sync", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -121,8 +75,8 @@ def main(argv: List[str]) -> int:
     args = ap.parse_args(argv)
 
     ts = load_api()
-    pack_dir = resolve_pack_dir(args.pack)
-    pack = read_json(os.path.join(pack_dir, "pack.json"))
+    pack_dir = ts.resolve_pack_dir(args.pack, "thunderstore-sync")
+    pack = ts.read_json(os.path.join(pack_dir, "pack.json"))
     if not pack:
         raise SystemExit(f"thunderstore-sync: {pack_dir}/pack.json is missing or empty")
 
@@ -254,13 +208,13 @@ def main(argv: List[str]) -> int:
 
     if args.latest and new_mods != declared:
         pack["mods"] = new_mods
-        write_json(os.path.join(pack_dir, "pack.json"), pack, args.dry_run)
+        ts.write_json(os.path.join(pack_dir, "pack.json"), pack, args.dry_run)
 
     if loader_package and loader_version and pack.get("loaderVersion") != loader_version:
         pack["loaderVersion"] = loader_version
-        write_json(os.path.join(pack_dir, "pack.json"), pack, args.dry_run)
+        ts.write_json(os.path.join(pack_dir, "pack.json"), pack, args.dry_run)
 
-    write_json(os.path.join(pack_dir, "game.json"), game_json, args.dry_run)
+    ts.write_json(os.path.join(pack_dir, "game.json"), game_json, args.dry_run)
 
     if not args.dry_run:
         print("\nNext: pin the bytes so the build is reproducible —")

@@ -56,7 +56,6 @@ fi
 if gh pr merge --repo "$repo" "$pr" --auto --merge; then
   echo "host-merge: auto-merge enabled for PR #${pr} (${host} → ${base})"
 else
-  echo "host-merge: auto-merge unavailable (pending checks); merging PR #${pr} directly" >&2
-  gh api -X PUT "repos/${repo}/pulls/${pr}/merge" -f merge_method=merge --jq .sha >/dev/null
-  echo "host-merge: merged PR #${pr} (${host} → ${base})"
+  echo "host-merge: auto-merge unavailable; leaving PR #${pr} open for checks" >&2
+  exit 1
 fi

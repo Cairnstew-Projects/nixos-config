@@ -1,27 +1,33 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 const MAX_BUFFER = 10 * 1024 * 1024;
 const GH_TIMEOUT = 30_000;
 
 function gh(
-  cmd: string,
+  args: string[],
   timeoutMs: number = GH_TIMEOUT,
 ): string {
-  const out = execSync(`gh ${cmd} 2>&1`, {
+  const out = execFileSync("gh", args, {
     encoding: "utf-8",
     timeout: timeoutMs,
     maxBuffer: MAX_BUFFER,
+    stdio: ["ignore", "pipe", "pipe"],
   });
   return out.trim();
 }
 
+function git(args: string[], timeoutMs: number = 10_000): string {
+  return execFileSync("git", args, {
+    encoding: "utf-8",
+    timeout: timeoutMs,
+    maxBuffer: MAX_BUFFER,
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+}
+
 function detectRepo(): string | null {
   try {
-    const raw = execSync("git remote get-url origin", {
-      encoding: "utf-8",
-      timeout: 10_000,
-      maxBuffer: MAX_BUFFER,
-    }).trim();
+    const raw = git(["remote", "get-url", "origin"]);
 
     // SSH: git@github.com:owner/repo.git
     const ssh = raw.match(/git@github\.com:([^/]+\/[^/]+?)(?:\.git)?$/);
@@ -39,22 +45,14 @@ function detectRepo(): string | null {
 
 function detectBranch(): string {
   try {
-    return execSync("git branch --show-current", {
-      encoding: "utf-8",
-      timeout: 10_000,
-      maxBuffer: MAX_BUFFER,
-    }).trim();
+    return git(["branch", "--show-current"]);
   } catch {
     return "main";
   }
 }
 
 function headSha(): string {
-  return execSync("git rev-parse HEAD", {
-    encoding: "utf-8",
-    timeout: 10_000,
-    maxBuffer: MAX_BUFFER,
-  }).trim();
+  return git(["rev-parse", "HEAD"]);
 }
 
 function findRunBySha(
@@ -64,9 +62,10 @@ function findRunBySha(
 ): string | null {
   for (let attempt = 0; attempt < 8; attempt++) {
     try {
-      const raw = gh(
-        `run list --repo ${repo} --branch ${branch} --json databaseId,headSha --limit 10`,
-      );
+      const raw = gh([
+        "run", "list", "--repo", repo, "--branch", branch,
+        "--json", "databaseId,headSha", "--limit", "10",
+      ]);
       const runs = JSON.parse(raw) as Array<{
         databaseId: number;
         headSha: string;
@@ -77,22 +76,23 @@ function findRunBySha(
       // gh call failed — retry
     }
     if (attempt < 7) {
-      execSync("sleep 10");
+      execFileSync("sleep", ["10"], { timeout: 15_000 });
     }
   }
   return null;
 }
 
 function fetchRunDetails(repo: string, runId: string): any {
-  const raw = gh(
-    `run view ${runId} --repo ${repo} --json status,conclusion,headBranch,headSha,event,url,createdAt,updatedAt,jobs`,
-  );
+  const raw = gh([
+    "run", "view", runId, "--repo", repo, "--json",
+    "status,conclusion,headBranch,headSha,event,url,createdAt,updatedAt,jobs",
+  ]);
   return JSON.parse(raw);
 }
 
 function fetchLogExcerpt(repo: string, runId: string): string {
   try {
-    const raw = gh(`run view ${runId} --repo ${repo} --log-failed`);
+    const raw = gh(["run", "view", runId, "--repo", repo, "--log-failed"]);
     const lines = raw.split("\n");
     const last100 = lines.slice(-100).join("\n");
     if (last100.length > 2000) {
@@ -204,9 +204,10 @@ export default {
     // ── list ──────────────────────────────────────────────────────────────
     if (action === "list") {
       try {
-        const raw = gh(
-          `run list --repo ${repo} --branch ${branch} --limit 10 --json databaseId,status,conclusion,headBranch,headSha,event,createdAt,updatedAt`,
-        );
+        const raw = gh([
+          "run", "list", "--repo", repo, "--branch", branch, "--limit", "10",
+          "--json", "databaseId,status,conclusion,headBranch,headSha,event,createdAt,updatedAt",
+        ]);
         return raw;
       } catch (e: any) {
         return JSON.stringify(
@@ -256,7 +257,8 @@ export default {
     }
 
     // ── watch (default) ───────────────────────────────────────────────────
-    const timeout = parseInt(args.timeout || "1800", 10);
+    const parsedTimeout = parseInt(args.timeout || "1800", 10);
+    const timeout = Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 1800;
 
     // Resolve run_id via SHA match if not provided
     let runId = args.run_id;
@@ -292,17 +294,17 @@ export default {
 
     // Block until run completes
     try {
-      gh(`run watch ${runId} --repo ${repo} --exit-status`, timeout * 1000);
+      gh(["run", "watch", runId, "--repo", repo, "--exit-status"], timeout * 1000);
     } catch (e: any) {
-      // execSync throws on non-zero exit (run failed/cancelled) AND on timeout.
-      // Distinguish: if e.killed is true, the process was killed by execSync timeout.
-      if (e.killed) {
+      // execFileSync throws on non-zero exit (run failed/cancelled) AND on timeout.
+      // Node reports a timeout as code ETIMEDOUT (e.killed can be unset), so check both.
+      if (e.killed || e.code === "ETIMEDOUT") {
         // The watch process was killed — fetch current status before returning
         let lastStatus = "unknown";
         try {
-          const raw = gh(
-            `run view ${runId} --repo ${repo} --json status`,
-          );
+          const raw = gh([
+            "run", "view", runId, "--repo", repo, "--json", "status",
+          ]);
           const parsed = JSON.parse(raw);
           lastStatus = parsed.status || "unknown";
         } catch {
