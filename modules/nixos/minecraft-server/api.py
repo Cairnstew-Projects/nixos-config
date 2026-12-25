@@ -54,25 +54,28 @@ def read_uptime(name):
     try:
         out = subprocess.run(
             [SYSTEMCTL, "show", "-p", "ActiveEnterTimestamp", "--value", SVC.format(name)],
-            capture_output=True, text=True,
+            capture_output=True, text=True, timeout=15,
         ).stdout.strip()
         return out or None
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return None
 
 
 def run_systemctl(name, action):
     subprocess.run(
         [SUDO, "-n", SYSTEMCTL, action, SVC.format(name)],
-        check=True, capture_output=True,
+        check=True, capture_output=True, timeout=15,
     )
 
 
 def server_status(name):
-    state = subprocess.run(
-        [SYSTEMCTL, "is-active", SVC.format(name)],
-        capture_output=True, text=True,
-    ).stdout.strip()
+    try:
+        state = subprocess.run(
+            [SYSTEMCTL, "is-active", SVC.format(name)],
+            capture_output=True, text=True, timeout=15,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        state = "unknown"
     active = state == "active"
     players, max_players = read_players(name)
     return {
@@ -122,10 +125,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             run_systemctl(name, action)
             self._send(200, {"name": name, "action": action, "ok": True})
+        except subprocess.TimeoutExpired:
+            self._send(504, {
+                "name": name, "action": action, "ok": False,
+                "error": "systemctl timed out",
+            })
         except subprocess.CalledProcessError as e:
             self._send(500, {
                 "name": name, "action": action, "ok": False,
-                "error": e.stderr.decode("utf-8", "replace").strip(),
+                "error": (e.stderr or b"").decode("utf-8", "replace").strip(),
             })
 
 

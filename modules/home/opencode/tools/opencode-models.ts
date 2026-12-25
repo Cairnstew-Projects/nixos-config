@@ -1,13 +1,9 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 // Query LLM model pricing, usage limits, and capabilities from models.dev — the
 // catalog that powers OpenCode's `/models` browser and https://opencode.ai/go.
 // Shells out to the flake app `nix run .#opencode-models` (see
 // packages/opencode-models/), so it works from within this repo.
-
-function quote(s: string): string {
-  return `'${s.replace(/'/g, "'\\''")}'`;
-}
 
 export default {
   description:
@@ -85,37 +81,36 @@ export default {
         if (!args.model) {
           return "opencode-models: action='info' requires the 'model' argument.";
         }
-        const out = execSync(
-          `nix run ${flakeDir}#opencode-models -- --info ${quote(args.model)} ${
-            args.provider ? `--provider ${quote(args.provider)}` : ""
-          } ${args.refresh ? "--refresh" : ""} 2>&1`,
-          { encoding: "utf-8", timeout: 120_000, cwd: flakeDir, maxBuffer: 10 * 1024 * 1024 },
-        );
-        return out;
+        const cliArgs = ["run", `${flakeDir}#opencode-models`, "--", "--info", args.model];
+        if (args.provider) cliArgs.push("--provider", args.provider);
+        if (args.refresh) cliArgs.push("--refresh");
+        return execFileSync("nix", cliArgs, {
+          encoding: "utf-8", timeout: 120_000, cwd: flakeDir,
+          maxBuffer: 10 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"],
+        });
       }
 
       const flags: string[] = [];
-      if (args.provider) flags.push(`--provider ${quote(args.provider)}`);
+      if (args.provider) flags.push("--provider", args.provider);
       const sort = args.sort || (action === "cheapest" ? "blend" : undefined) || "blend";
-      flags.push(`--sort ${quote(sort)}`);
+      flags.push("--sort", sort);
       if (args.capability) {
         for (const c of args.capability.split(",").map((x) => x.trim()).filter(Boolean)) {
-          flags.push(`--capability ${quote(c)}`);
+          flags.push("--capability", c);
         }
       }
-      if (args.minContext != null) flags.push(`--min-context ${args.minContext}`);
-      if (args.minOutput != null) flags.push(`--min-output ${args.minOutput}`);
-      if (args.maxInput != null) flags.push(`--max-input ${args.maxInput}`);
-      if (args.maxOutput != null) flags.push(`--max-output ${args.maxOutput}`);
-      if (args.maxCache != null) flags.push(`--max-cache ${args.maxCache}`);
-      if (args.top != null) flags.push(`--top ${args.top}`);
+      if (args.minContext != null) flags.push("--min-context", String(args.minContext));
+      if (args.minOutput != null) flags.push("--min-output", String(args.minOutput));
+      if (args.maxInput != null) flags.push("--max-input", String(args.maxInput));
+      if (args.maxOutput != null) flags.push("--max-output", String(args.maxOutput));
+      if (args.maxCache != null) flags.push("--max-cache", String(args.maxCache));
+      if (args.top != null) flags.push("--top", String(args.top));
       if (args.refresh) flags.push("--refresh");
 
-      const out = execSync(
-        `nix run ${flakeDir}#opencode-models -- ${flags.join(" ")} 2>&1`,
-        { encoding: "utf-8", timeout: 120_000, cwd: flakeDir, maxBuffer: 10 * 1024 * 1024 },
-      );
-      return out;
+      return execFileSync("nix", ["run", `${flakeDir}#opencode-models`, "--", ...flags], {
+        encoding: "utf-8", timeout: 120_000, cwd: flakeDir,
+        maxBuffer: 10 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"],
+      });
     } catch (e: any) {
       const stderr = e.stderr || "";
       const stdout = e.stdout || "";

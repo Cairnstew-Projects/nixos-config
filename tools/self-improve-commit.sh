@@ -158,20 +158,27 @@ in_allowlist "$TARGET" || fail "target is not on the Decision-2 allow-list ($TAR
 if [[ -n "$EVIDENCE" ]]; then
   # Each evidence citation is a path optionally followed by :<line>. Verify every
   # cited file exists and, when a line is given, that it is within range.
-  while read -r tok; do
-    [[ -z "$tok" ]] && continue
-    path="${tok%%:*}"; line="${tok#*:}"
+  read -r -a citations <<< "$EVIDENCE"
+  for tok in "${citations[@]}"; do
+    if [[ ! "$tok" =~ ^[A-Za-z0-9_./@-]+\.(nix|json|toml|py|md|sh|sql|ts|js|conf|cfg|css|age)(:[0-9]+)?$ ]]; then
+      fail "invalid evidence citation: $tok"
+    fi
+    path="${tok%%:*}"
+    line="${tok#*:}"
     if [[ "$line" == "$tok" ]]; then line=""; fi
+    if [[ "$path" == /* || "$path" == *"/../"* || "$path" == ../* || "$path" == */.. ]]; then
+      fail "evidence path escapes the repository: $path"
+    fi
     if [[ ! -e "$REPO_ROOT/$path" ]]; then
       fail "evidence cites a file that does not exist: $path"
     fi
-    if [[ -n "$line" ]] && [[ "$line" =~ ^[0-9]+$ ]]; then
+    if [[ -n "$line" ]]; then
       total="$(wc -l < "$REPO_ROOT/$path")"
       if (( line < 1 || line > total )); then
         fail "evidence cites line $line outside $path ($total lines)"
       fi
     fi
-  done < <(printf '%s\n' "$EVIDENCE" | grep -oE '[A-Za-z0-9_./@-]+\.(nix|json|toml|py|md|sh|sql|ts|js|conf|cfg|css|age)(:[0-9]+)?' || true)
+  done
 fi
 
 # ── Guard 4: rate cap (read from the nix module config) ────────────────────
@@ -199,17 +206,23 @@ fi
 git add -- "$TARGET"
 
 # ── Guard 3: append-only diff shape (pure insertion, allow-listed file) ────
-if grep -qE '^-[^-]' < <(git diff --cached -- "$TARGET"); then
+summary=$(git diff --cached --summary -- "$TARGET")
+if [[ -n "$summary" ]] && grep -qvE '^ create mode [0-7]+ ' <<< "$summary"; then
   git reset -q -- "$TARGET"
-  fail "diff for $TARGET is not pure insertion (contains deletions)"
+  fail "diff for $TARGET changes file metadata or renames it"
+fi
+numstat=$(git diff --cached --numstat -- "$TARGET")
+if [[ -z "$numstat" ]] || ! awk '
+  { if ($1 == "-" || $2 != "0" || $1 == "0") bad = 1 }
+  END { exit bad ? 1 : 0 }
+' <<< "$numstat"; then
+  git reset -q -- "$TARGET"
+  fail "diff for $TARGET is not pure insertion (contains deletions or no additions)"
 fi
 
 # ── Commit ONLY this path (never sweeps other staged files) ────────────────
-# Subject carries the Self-Improve: trailer so `git log --grep="Self-Improve:"`
-# finds it; body is the message.
-# Commit ONLY this path (never sweeps other staged files). Subject is the
-# `Self-Improve:` trailer verbatim so `git log --grep="Self-Improve:"` finds it
-# as the audit trail; body is the message.
+# Subject is the `Self-Improve:` trailer verbatim so `git log --grep="Self-Improve:"`
+# finds it as the audit trail; body is the message.
 git commit -q -m "$TRAILER" -m "$MESSAGE" -- "$TARGET"
 
 # Bump the per-session counter.

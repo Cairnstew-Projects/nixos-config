@@ -35,11 +35,16 @@ if [[ -z "$HOSTNAME" ]]; then
   fi
 fi
 
+if [[ ! "$HOSTNAME" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]]; then
+  echo "Error: invalid hostname: $HOSTNAME" >&2
+  exit 1
+fi
+
 echo "==> Setting hostname to: $HOSTNAME"
 sudo hostname "$HOSTNAME"
 
 # write it so it survives reboot (most NixOS installs will have /etc/hostname)
-echo "$HOSTNAME" | sudo tee /etc/hostname > /dev/null
+printf '%s\n' "$HOSTNAME" | sudo tee /etc/hostname > /dev/null
 
 echo ""
 echo "==> Running: nix --extra-experimental-features 'nix-command flakes' run"

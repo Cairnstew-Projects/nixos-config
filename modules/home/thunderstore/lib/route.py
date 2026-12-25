@@ -176,7 +176,12 @@ class Writer:
 
     def put(self, src: str, rel_dest: str, source_id: str) -> None:
         rel_dest = os.path.normpath(rel_dest)
-        if rel_dest in (".", "") or rel_dest.startswith(".."):
+        if (
+            os.path.isabs(rel_dest)
+            or rel_dest in (".", "")
+            or rel_dest == ".."
+            or rel_dest.startswith("../")
+        ):
             raise RouteError(f"{source_id}: refusing to write outside the profile: {rel_dest}")
         target = os.path.join(self.root, rel_dest)
         if rel_dest in self.files:

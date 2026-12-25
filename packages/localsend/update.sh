@@ -6,7 +6,8 @@ set -eou pipefail
 
 ROOT="$(dirname "$(readlink -f "$0")")"
 
-latestVersion=$(curl --fail --silent https://api.github.com/repos/localsend/localsend/releases/latest | jq --raw-output .tag_name | sed 's/^v//')
+latestVersion=$(curl --fail --silent --show-error https://api.github.com/repos/localsend/localsend/releases/latest | jq --raw-output .tag_name | sed 's/^v//')
+[[ "$latestVersion" =~ ^[0-9A-Za-z._-]+$ ]] || { echo "localsend: invalid latest version: $latestVersion" >&2; exit 1; }
 
 currentVersion=$(nix-instantiate --eval -E "with import ./. {}; localsend.version or (lib.getVersion localsend)" | tr -d '"')
 
@@ -24,4 +25,4 @@ sed -i "/darwin/,/hash/{s|hash = \".*\"|hash = \"${DARWIN_X64_SHA}\"|}" "$ROOT/p
 GIT_SRC_URL="https://github.com/localsend/localsend/archive/refs/tags/v${latestVersion}.tar.gz"
 GIT_SRC_SHA=$(nix --extra-experimental-features nix-command hash to-sri --type sha256 "$(nix-prefetch-url --unpack "${GIT_SRC_URL}")")
 sed -i "/linux/,/hash/{s|hash = \".*\"|hash = \"${GIT_SRC_SHA}\"|}" "$ROOT/package.nix"
-curl https://raw.githubusercontent.com/localsend/localsend/v${latestVersion}/app/pubspec.lock | yq . > $ROOT/pubspec.lock.json
+curl --fail --silent --show-error "https://raw.githubusercontent.com/localsend/localsend/v${latestVersion}/app/pubspec.lock" | yq . > "$ROOT/pubspec.lock.json"

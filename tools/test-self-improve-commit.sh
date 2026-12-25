@@ -28,7 +28,7 @@ git config user.name test
 mkdir -p tools
 cp "$SRC" tools/self-improve-commit.sh
 chmod +x tools/self-improve-commit.sh
-printf '# Log\n\nline one\n' > GOTCHAS.md
+printf '# Log\n\nline one\n-- marker\n' > GOTCHAS.md
 git add GOTCHAS.md tools/self-improve-commit.sh
 git commit -qm init
 
@@ -86,6 +86,32 @@ elif [[ "$(commits)" == "$before" ]]; then
   ok "out-of-range evidence is refused, no commit"
 else
   bad "evidence refusal created a commit"
+fi
+
+# ── 5. deleting a `--`-prefixed line is still a deletion ────────────────────
+git checkout -q -- GOTCHAS.md
+sed -i '/^-- marker$/d' GOTCHAS.md
+before=$(commits)
+if run_helper --file GOTCHAS.md --commit-trailer 'Self-Improve: dash-delete' \
+  --evidence 'GOTCHAS.md:1' >/dev/null 2>&1; then
+  bad "deleting a -- line should be refused"
+elif [[ "$(commits)" == "$before" ]]; then
+  ok "deleting a -- line is refused, no commit"
+else
+  bad "dash deletion refused but a commit was created"
+fi
+
+# ── 6. malformed/escaping evidence is refused ───────────────────────────────
+git checkout -q -- GOTCHAS.md
+printf 'line four\n' >> GOTCHAS.md
+before=$(commits)
+if run_helper --file GOTCHAS.md --commit-trailer 'Self-Improve: bad-evidence' \
+  --evidence '../outside.md:1' >/dev/null 2>&1; then
+  bad "escaping evidence path should be refused"
+elif [[ "$(commits)" == "$before" ]]; then
+  ok "escaping evidence path is refused, no commit"
+else
+  bad "bad evidence refusal created a commit"
 fi
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"

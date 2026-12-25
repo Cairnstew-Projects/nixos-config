@@ -48,6 +48,7 @@ let
 
   checksumsScript = ./music-checksums.py;
   spotifySyncScript = ./music-spotify-sync.py;
+  musicCommonScript = ./music_common.py;
 
   # Shared "hashify" builder wired to a specific playlist dir.
   buildPlaylist = pkgs: name:
@@ -56,6 +57,9 @@ let
       playlistDir = "${playlistsDir}/${name}";
       inherit name;
     };
+
+  mkCommonDir = pkgs:
+    pkgs.writeTextDir "music_common.py" (builtins.readFile musicCommonScript);
 
   # App that regenerates <playlist>/checksums.json in the LIVE working tree.
   # Must run from the repo root (like modpack-update). New songs.toml changes
@@ -74,6 +78,7 @@ let
           exit 1
         fi
         export PATH=${pkgs.yt-dlp}/bin:$PATH
+        export PYTHONPATH=${mkCommonDir pkgs}"''${PYTHONPATH:+:$PYTHONPATH}"
         ${pkgs.python3}/bin/python3 ${checksumsScript} "$P"
         git add "$P/checksums.json"
       '';
@@ -132,6 +137,7 @@ let
         P="$PWD/modules/nixos/music/playlists/$NAME"
         mkdir -p "$P"
         export PATH=${pkgs.yt-dlp}/bin:$PATH
+        export PYTHONPATH=${mkCommonDir pkgs}"''${PYTHONPATH:+:$PYTHONPATH}"
         export SPOTIFY_CLIENT_ID=''${SPOTIFY_CLIENT_ID:-}
         export SPOTIFY_CLIENT_SECRET=''${SPOTIFY_CLIENT_SECRET:-}
         ${pkgs.python3}/bin/python3 ${spotifySyncScript} "$P" "$@"

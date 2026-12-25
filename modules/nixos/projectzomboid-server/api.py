@@ -44,9 +44,14 @@ def systemctl(*args):
     No sudo: reads are world-readable over D-Bus, and the acting verbs are
     authorised by the polkit rule the upstream module installs.
     """
-    p = subprocess.run(
-        ["systemctl", *args], capture_output=True, text=True, timeout=15
-    )
+    try:
+        p = subprocess.run(
+            ["systemctl", *args], capture_output=True, text=True, timeout=15
+        )
+    except subprocess.TimeoutExpired:
+        return 124, "timed out"
+    except OSError as exc:
+        return 1, str(exc)
     return p.returncode, p.stdout.strip()
 
 

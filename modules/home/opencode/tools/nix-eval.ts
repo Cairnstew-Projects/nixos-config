@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const GiB = 1024 ** 3;
@@ -36,10 +36,14 @@ function pickLimit(): number {
   return Math.min(Math.round(usable * 0.8), 10 * GiB);
 }
 
-function memoryLimitArg(bytes: number): string {
+function memoryLimitArgs(bytes: number): string[] {
   const safe = Math.max(512 * 1024 * 1024, bytes);
   // MemorySwapMax=0: die at the cap instead of thrashing compressed zram.
-  return `systemd-run --user --scope -p MemoryMax=${safe} -p MemoryHigh=${safe} -p MemorySwapMax=0 --same-dir`;
+  return [
+    "systemd-run", "--user", "--scope",
+    "-p", `MemoryMax=${safe}`, "-p", `MemoryHigh=${safe}`,
+    "-p", "MemorySwapMax=0", "--same-dir",
+  ];
 }
 
 export default {
@@ -71,7 +75,7 @@ export default {
     const limit = args.memoryLimitGB
       ? Math.round(args.memoryLimitGB * GiB)
       : pickLimit();
-    const prefix = memoryLimitArg(limit);
+    const prefix = memoryLimitArgs(limit);
 
     try {
       const flakeDir = process.env.PWD || ".";
@@ -80,11 +84,11 @@ export default {
         return "nix-eval: Provide either 'attr' (flake attribute path) or 'expr' (raw Nix expression).";
       }
 
-      let cmd: string;
+      let argv: string[];
       let isJson = false;
 
       if (args.attr) {
-        cmd = `${prefix} nix eval ${flakeDir}#${args.attr} --json 2>&1`;
+        argv = [...prefix, "nix", "eval", `${flakeDir}#${args.attr}`, "--json"];
         isJson = !args.raw;
       } else {
         // Sanity check the expression to avoid dangerous operations
@@ -95,15 +99,16 @@ export default {
             return `nix-eval: Expression contains potentially dangerous operation (${pattern}). For safety, only pure evaluation is allowed.`;
           }
         }
-        cmd = `${prefix} nix eval --json --expr '${expr.replace(/'/g, "'\\''")}' 2>&1`;
+        argv = [...prefix, "nix", "eval", "--json", "--expr", expr];
         isJson = !args.raw;
       }
 
-      const out = execSync(cmd, {
+      const out = execFileSync(argv[0], argv.slice(1), {
         encoding: "utf-8",
         timeout: 60_000,
         cwd: flakeDir,
         maxBuffer: 10 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "pipe"],
       });
 
       if (isJson) {

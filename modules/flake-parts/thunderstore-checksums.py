@@ -41,13 +41,6 @@ import sys
 from typing import Any, Dict, List, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Under `nix run` the script lives alone in the store, so the repo-relative
-# default is wrong; the Nix wrapper exports THUNDERSTORE_PACKS_DIR. Invoked from a
-# checkout (or a dev shell) the default below finds the packs.
-REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
-PACKS_ROOT = os.environ.get("THUNDERSTORE_PACKS_DIR") or os.path.join(
-    REPO_ROOT, "modules", "home", "thunderstore", "packs"
-)
 
 
 def load_api() -> Any:
@@ -69,36 +62,6 @@ def load_api() -> Any:
     return module
 
 
-def live_packs_root() -> str:
-    """Pins are written into the LIVE working tree, never into the read-only flake
-    snapshot the Nix wrapper runs from. When invoked from the repo root, prefer
-    $PWD; otherwise fall back to THUNDERSTORE_PACKS_DIR / the repo-relative path.
-    """
-    cwd = os.getcwd()
-    if os.path.isfile(os.path.join(cwd, "flake.nix")):
-        return os.path.join(cwd, "modules", "home", "thunderstore", "packs")
-    return PACKS_ROOT
-
-
-def resolve_pack_dir(pack: str) -> str:
-    if os.path.isdir(pack):
-        return os.path.abspath(pack)
-    candidate = os.path.join(live_packs_root(), pack)
-    if os.path.isdir(candidate):
-        return candidate
-    raise SystemExit(
-        f"thunderstore-checksums: no pack dir for {pack!r} "
-        f"(looked at {pack} and {candidate})"
-    )
-
-
-def read_json(path: str) -> Dict[str, Any]:
-    if not os.path.exists(path):
-        return {}
-    with open(path) as fh:
-        return json.load(fh)
-
-
 def main(argv: List[str]) -> int:
     ap = argparse.ArgumentParser(
         prog="thunderstore-checksums",
@@ -112,10 +75,10 @@ def main(argv: List[str]) -> int:
     args = ap.parse_args(argv)
 
     ts = load_api()
-    pack_dir = resolve_pack_dir(args.pack)
-    pack = read_json(os.path.join(pack_dir, "pack.json"))
-    game = read_json(os.path.join(pack_dir, "game.json"))
-    existing = read_json(os.path.join(pack_dir, "checksums.json"))
+    pack_dir = ts.resolve_pack_dir(args.pack, "thunderstore-checksums")
+    pack = ts.read_json(os.path.join(pack_dir, "pack.json"))
+    game = ts.read_json(os.path.join(pack_dir, "game.json"))
+    existing = ts.read_json(os.path.join(pack_dir, "checksums.json"))
 
     if not pack:
         raise SystemExit(f"thunderstore-checksums: {pack_dir}/pack.json is missing or empty")

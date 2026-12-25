@@ -33,6 +33,8 @@ import urllib.request
 import urllib.parse
 import urllib.error
 
+from music_common import tomllib
+
 # spotdl's bundled public client credentials (read-only, used for public playlists).
 # From spotdl 4.5.0 utils/config.py DEFAULT_CONFIG. Replaceable via --client-id/secret
 # or by persisting your own Spotify API app creds.
@@ -202,10 +204,6 @@ def load_existing(dir_path: str) -> dict:
     path = os.path.join(dir_path, "songs.toml")
     if not os.path.exists(path):
         return {}
-    try:
-        import tomllib
-    except ImportError:  # pragma: no cover
-        import tomli as tomllib  # type: ignore
     with open(path, "rb") as fh:
         data = tomllib.load(fh)
     return {s.get("key"): s for s in data.get("songs", [])}

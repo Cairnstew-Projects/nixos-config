@@ -86,8 +86,16 @@ fi
 
 HM_BOOL=false
 [[ "$HM" == 1 ]] && HM_BOOL=true
+json_str() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
+REPO_JSON=$(json_str "$REPO")
+HOST_JSON=$(json_str "$HOST")
+USER_JSON=$(json_str "$USER_ARG")
+EXTRA_MODULE_JSON=$(json_str "$EXTRA_MODULE")
+EXTRA_OPTION_JSON=$(json_str "$EXTRA_OPTION")
+FILTER_JSON=$(json_str "$FILTER")
+GET_JSON=$(json_str "$GET")
 if [[ -n "$USER_ARG" ]]; then
-  USER_EXPR="\"$USER_ARG\""
+  USER_EXPR="$USER_JSON"
 else
   # `flake.config.me` is a nixos-unified specialArg, not a flake output; derive
   # the user from the host's home-manager attrset instead.
@@ -107,26 +115,27 @@ fi
 # which keeps the real flake wiring and assertion set.
 EXPR="
 let
-  f = builtins.getFlake \"$REPO\";
+  f = builtins.getFlake $REPO_JSON;
   lib = f.inputs.nixpkgs.lib;
   user = $USER_EXPR;
-  base = f.nixosConfigurations.\"$HOST\";
-  extra = if \"$EXTRA_MODULE\" != \"\" then
-      if $HM_BOOL then [ { home-manager.users.\${user}.imports = [ \"$EXTRA_MODULE\" ]; } ]
-      else [ \"$EXTRA_MODULE\" ]
-    else if \"$EXTRA_OPTION\" != \"\" then
-      [ (lib.setAttrByPath (lib.splitString \".\" (if $HM_BOOL then \"home-manager.users.\${user}.$EXTRA_OPTION\" else \"$EXTRA_OPTION\")) ($VALUE)) ]
+  base = builtins.getAttr $HOST_JSON f.nixosConfigurations;
+  optionPath = if $HM_BOOL then \"home-manager.users.\" + user + \".\" + $EXTRA_OPTION_JSON else $EXTRA_OPTION_JSON;
+  extra = if $EXTRA_MODULE_JSON != \"\" then
+      if $HM_BOOL then [ (lib.setAttrByPath [ \"home-manager\" \"users\" user \"imports\" ] [ $EXTRA_MODULE_JSON ]) ]
+      else [ $EXTRA_MODULE_JSON ]
+    else if $EXTRA_OPTION_JSON != \"\" then
+      [ (lib.setAttrByPath (lib.splitString \".\" optionPath) ($VALUE)) ]
     else [ ];
   full = (base.extendModules { modules = extra; }).config;
-  target = if $HM_BOOL then full.home-manager.users.\${user} else full;
+  target = if $HM_BOOL then builtins.getAttr user full.home-manager.users else full;
   failed = builtins.filter (a: !a.assertion) target.assertions;
-  services = builtins.filter (n: lib.hasInfix \"$FILTER\" n)
+  services = builtins.filter (n: lib.hasInfix $FILTER_JSON n)
     (builtins.attrNames (if $HM_BOOL then target.systemd.user.services else target.systemd.services));
-  sockets = builtins.filter (n: lib.hasInfix \"$FILTER\" n)
+  sockets = builtins.filter (n: lib.hasInfix $FILTER_JSON n)
     (builtins.attrNames (if $HM_BOOL then target.systemd.user.sockets else target.systemd.sockets));
-  get = if $GET_ENABLED then lib.getAttrFromPath (lib.splitString \".\" \"$GET\") target else null;
+  get = if $GET_ENABLED then lib.getAttrFromPath (lib.splitString \".\" $GET_JSON) target else null;
 in {
-  host = \"$HOST\";
+  host = $HOST_JSON;
   hm = $HM_BOOL;
   assertions = map (a: a.message) failed;
   services = services;
@@ -135,10 +144,12 @@ in {
 }
 "
 
-REPORT=$(nix eval --impure --json --expr "$EXPR" 2>/tmp/opencode/module-eval.err) || {
+tmp_err=$(mktemp "${TMPDIR:-/tmp}/module-eval.XXXXXX")
+trap 'rm -f "$tmp_err"' EXIT
+REPORT=$(nix eval --impure --json --expr "$EXPR" 2>"$tmp_err") || {
   echo "module-eval: evaluation failed" >&2
-  tail -20 /tmp/opencode/module-eval.err >&2
-  if grep -q "is already declared" /tmp/opencode/module-eval.err; then
+  tail -20 "$tmp_err" >&2
+  if grep -q "is already declared" "$tmp_err"; then
     echo "hint: '$MODULE' is already imported by host '$HOST' — use --option <path> --value <expr> instead of --module." >&2
   fi
   exit 1

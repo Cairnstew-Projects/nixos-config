@@ -21,43 +21,12 @@ derivation for the `direct` tier. The committed checksums.json is what makes
 it reproducible: the hashes are the source of truth, not the download itself.
 """
 import argparse
-import base64
-import hashlib
 import json
 import os
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
 
-
-def sha256_hex_to_sri(hexdigest: str) -> str:
-    return "sha256-" + base64.b64encode(bytes.fromhex(hexdigest)).decode()
-
-
-def sri_matches(data: bytes, sri: str) -> bool:
-    got = "sha256-" + base64.b64encode(hashlib.sha256(data).digest()).decode()
-    return got == sri
-
-
-def download_ytdlp(url: str, fmt: str, extractor_args: str | None) -> bytes:
-    extractor_args = extractor_args or "youtube:player_client=web_embedded"
-    with tempfile.TemporaryDirectory() as tmp:
-        out = os.path.join(tmp, "song.%(ext)s")
-        cmd = [
-            "yt-dlp", "--no-playlist", "--no-mtime", "--ignore-config", "--no-update",
-            "-f", fmt,
-        ]
-        if extractor_args:
-            cmd += ["--extractor-args", extractor_args]
-        cmd += ["-o", out, url]
-        subprocess.run(cmd, check=True, capture_output=True)
-        files = [f for f in os.listdir(tmp) if f.startswith("song.")]
-        if len(files) != 1:
-            raise RuntimeError(f"yt-dlp produced {len(files)} files, expected 1")
-        with open(os.path.join(tmp, files[0]), "rb") as fh:
-            return fh.read()
+from music_common import download_ytdlp, sha256_sri, tomllib
 
 
 def ext_from_format(fmt: str) -> str:
@@ -77,10 +46,6 @@ def main() -> None:
     if not os.path.isfile(songs_toml_path) or not os.path.isfile(checksums_path):
         raise SystemExit(f"playlist dir missing songs.toml/checksums.json: {pdir}")
 
-    try:
-        import tomllib
-    except ImportError:  # pragma: no cover
-        import tomli as tomllib  # type: ignore
     with open(songs_toml_path, "rb") as fh:
         songs_toml = tomllib.load(fh)
     if songs_toml.get("source", "direct") != "yt-dlp":
@@ -101,7 +66,7 @@ def main() -> None:
         try:
             print(f"  downloading {key} ...")
             data = download_ytdlp(url, fmt, song.get("extractorArgs"))
-            if not sri_matches(data, cs["sha256"]):
+            if sha256_sri(data) != cs["sha256"]:
                 raise RuntimeError(
                     f"hash mismatch for {key}: source changed — re-run '.#music-checksums-' and commit"
                 )

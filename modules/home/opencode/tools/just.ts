@@ -1,4 +1,15 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+
+function splitArgs(input: string | undefined): string[] {
+  if (!input) return [];
+  const args: string[] = [];
+  const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(input)) !== null) {
+    args.push(match[1] ?? match[2] ?? match[3]);
+  }
+  return args;
+}
 
 export default {
   description: "Run just command recipes. Use 'list' to see all available recipes. Use 'run <recipe>' to execute a specific recipe with optional arguments.",
@@ -18,25 +29,35 @@ export default {
       const action = args.action || "list";
 
       if (action === "list") {
-        const out = execSync("just --list 2>&1 || nix run .#just -- --list 2>&1", {
-          encoding: "utf-8",
-          timeout: 60_000,
-          cwd: flakeDir,
-        });
+        let out: string;
+        try {
+          out = execFileSync("just", ["--list"], {
+            encoding: "utf-8",
+            timeout: 60_000,
+            cwd: flakeDir,
+            stdio: ["ignore", "pipe", "pipe"],
+          });
+        } catch {
+          out = execFileSync("nix", ["run", ".#just", "--", "--list"], {
+            encoding: "utf-8",
+            timeout: 60_000,
+            cwd: flakeDir,
+            stdio: ["ignore", "pipe", "pipe"],
+          });
+        }
         return `Available just recipes:\n\n${out}`;
       }
 
-      let cmd = `just ${action}`;
-      if (args.arguments) {
-        cmd += ` ${args.arguments}`;
+      if (!/^[A-Za-z0-9._-]+$/.test(action)) {
+        return `just: invalid recipe name: ${action}`;
       }
-      cmd += " 2>&1";
 
-      const out = execSync(cmd, {
+      const out = execFileSync("just", [action, ...splitArgs(args.arguments)], {
         encoding: "utf-8",
         timeout: 300_000,
         cwd: flakeDir,
         maxBuffer: 10 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "pipe"],
       });
 
       if (out.trim()) {

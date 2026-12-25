@@ -12,8 +12,11 @@ if command -v nix >/dev/null 2>&1; then
   exit 0
 fi
 
-curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix \
-  | sh -s -- install --no-confirm
+tmp=$(mktemp "${TMPDIR:-/tmp}/install-nix.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+curl --proto '=https' --tlsv1.2 --fail --silent --show-error -L \
+  https://install.determinate.systems/nix -o "$tmp"
+sh "$tmp" install --no-confirm
 
 if [[ -n "${GITHUB_PATH:-}" ]]; then
   echo "/nix/var/nix/profiles/default/bin" >> "$GITHUB_PATH"

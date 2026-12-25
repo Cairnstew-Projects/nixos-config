@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 interface HostEntry {
   type: string;
@@ -24,12 +24,11 @@ export default {
   async execute(args: { host?: string; type?: string }) {
     try {
       const flakeDir = process.env.PWD || ".";
-      let cmd = `nix run ${flakeDir}#test list -- 2>/dev/null`;
-
-      const out = execSync(cmd, {
+      const out = execFileSync("nix", ["run", `${flakeDir}#test`, "list", "--"], {
         encoding: "utf-8",
         timeout: 60_000,
         cwd: flakeDir,
+        stdio: ["ignore", "pipe", "pipe"],
       });
 
       let hosts: HostEntry[] = [];
@@ -70,11 +69,14 @@ export default {
 
       // If no structured output, fall back to nix eval on configs
       if (hosts.length === 0) {
-        const evalCmd = `nix eval ${flakeDir}#nixosConfigurations --apply 'x: builtins.attrNames x' --json 2>/dev/null`;
         try {
-          const evalOut = execSync(evalCmd, {
+          const evalOut = execFileSync("nix", [
+            "eval", `${flakeDir}#nixosConfigurations`,
+            "--apply", "x: builtins.attrNames x", "--json",
+          ], {
             encoding: "utf-8",
             timeout: 30_000,
+            stdio: ["ignore", "pipe", "pipe"],
           });
           const names: string[] = JSON.parse(evalOut);
           hosts = names.map((name) => ({

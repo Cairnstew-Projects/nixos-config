@@ -27,54 +27,16 @@ file can be committed.
 """
 import sys
 import os
-import re
 import json
-import hashlib
-import base64
-import subprocess
-import tempfile
 import urllib.request
 
-try:
-    import tomllib  # python 3.11+
-except ModuleNotFoundError:  # pragma: no cover
-    import tomli as tomllib  # type: ignore  # python 3.10 fallback
-
-
-def sha256_sri(data: bytes) -> str:
-    return "sha256-" + base64.b64encode(hashlib.sha256(data).digest()).decode()
+from music_common import download_ytdlp, sha256_sri, tomllib
 
 
 def download_direct(url: str, timeout: int = 180) -> bytes:
     """Byte-stable direct URL → raw bytes."""
     with urllib.request.urlopen(url, timeout=timeout) as resp:
         return resp.read()
-
-
-def download_ytdlp(url: str, fmt: str = "ba[ext=m4a]", extractor_args: str | None = None) -> bytes:
-    """Run yt-dlp exactly the way playlist-builder.nix will, return the bytes.
-
-    Defaults the YouTube player client to `web_embedded`: the default
-    `android_vr` client 403s on actual stream download in this environment
-    (yt-dlp 2026.03.17, YouTube's Aug-2026 android_vr 403); web_embedded is the
-    client verified to download. A per-song extractorArgs overrides this.
-    """
-    extractor_args = extractor_args or "youtube:player_client=web_embedded"
-    with tempfile.TemporaryDirectory() as tmp:
-        out = os.path.join(tmp, "song.%(ext)s")
-        cmd = [
-            "yt-dlp", "--no-playlist", "--no-mtime", "--ignore-config", "--no-update",
-            "-f", fmt,
-        ]
-        if extractor_args:
-            cmd += ["--extractor-args", extractor_args]
-        cmd += ["-o", out, url]
-        subprocess.run(cmd, check=True, capture_output=True)
-        files = [f for f in os.listdir(tmp) if f.startswith("song.")]
-        if len(files) != 1:
-            raise RuntimeError(f"yt-dlp produced {len(files)} files, expected 1")
-        with open(os.path.join(tmp, files[0]), "rb") as fh:
-            return fh.read()
 
 
 def main() -> None:

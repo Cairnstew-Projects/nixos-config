@@ -16,9 +16,7 @@ function copyToClipboard(text: string): boolean {
     ["pbcopy", []],
   ];
   for (const [bin, args] of candidates) {
-    const probe = spawnSync("sh", ["-c", `command -v ${bin}`], { encoding: "utf-8" });
-    if (probe.status !== 0) continue;
-    const result = spawnSync(bin, args, { input: text });
+    const result = spawnSync(bin, args, { input: text, timeout: 5_000 });
     if (result.status === 0) return true;
   }
   return false;
