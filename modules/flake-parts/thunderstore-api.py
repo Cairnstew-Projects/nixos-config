@@ -64,7 +64,7 @@ USER_AGENT = "nixos-config-thunderstore/1.0 (+nix flake tooling)"
 # Pack workspace helpers (shared by thunderstore-sync and thunderstore-checksums)
 # --------------------------------------------------------------------------- #
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PACKS_ROOT = os.environ.get("THUNDERSTORE_PACKS_DIR") or os.path.join(
     REPO_ROOT, "modules", "home", "thunderstore", "packs"
 )

@@ -7,7 +7,7 @@ param([Parameter(Mandatory)][string]$HostName)
 
 $ErrorActionPreference = "Stop"
 if ($HostName -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
-    Write-Error "Invalid host name: $HostName"
+    Write-Error "Invalid host name: $HostName" -ErrorAction Continue
     exit 2
 }
 
@@ -20,12 +20,12 @@ $prefix   = "https://github.com/$repo/releases/download/$tag/"
 Write-Host "==> Fetching asset list..."
 $urls = (Invoke-RestMethod $api).assets.browser_download_url
 if (-not $urls) {
-    Write-Error "No release assets found for $tag"
+    Write-Error "No release assets found for $tag" -ErrorAction Continue
     exit 1
 }
 foreach ($url in $urls) {
     if (-not $url.StartsWith($prefix)) {
-        Write-Error "Release asset URL outside ${prefix}: $url"
+        Write-Error "Release asset URL outside ${prefix}: $url" -ErrorAction Continue
         exit 1
     }
 }
@@ -43,7 +43,7 @@ $pattern  = "nixos-$HostName.*.sha256"
 $checksum = Get-ChildItem $pattern | Select-Object -First 1
 
 if (-not $checksum) {
-    Write-Error "No checksum file matching '$pattern' found"
+    Write-Error "No checksum file matching '$pattern' found" -ErrorAction Continue
     exit 1
 }
 
@@ -54,7 +54,7 @@ Write-Host "==> Locating segments for: $base"
 $parts = Get-ChildItem "$base.part*" | Sort-Object Name
 
 if ($parts.Count -eq 0) {
-    Write-Error "Error: no files matching '$base.part*' found in $(Get-Location)"
+    Write-Error "Error: no files matching '$base.part*' found in $(Get-Location)" -ErrorAction Continue
     exit 1
 }
 
@@ -87,7 +87,7 @@ if ($expected -eq $actual) {
     Write-Host "==> OK - file is intact: $base"
 } else {
     Write-Host ""
-    Write-Error "ERROR: checksum mismatch!"
+    Write-Error "ERROR: checksum mismatch!" -ErrorAction Continue
     Remove-Item $base
     exit 1
 }

@@ -26,10 +26,12 @@ if [[ -z "$URLS" ]]; then
     echo "Error: no release assets found for ${TAG}" >&2
     exit 1
 fi
-if printf '%s\n' "$URLS" | grep -vq "^${RELEASE_PREFIX}"; then
-    echo "Error: release asset URL outside ${RELEASE_PREFIX}" >&2
-    exit 1
-fi
+while IFS= read -r url; do
+    if [[ "$url" != "${RELEASE_PREFIX}"* ]]; then
+        echo "Error: release asset URL outside ${RELEASE_PREFIX}: ${url}" >&2
+        exit 1
+    fi
+done <<< "$URLS"
 
 echo "==> Downloading assets in parallel..."
 printf '%s\n' "$URLS" | xargs -P4 -n1 curl -fsSL -O --

@@ -158,27 +158,35 @@ in_allowlist "$TARGET" || fail "target is not on the Decision-2 allow-list ($TAR
 if [[ -n "$EVIDENCE" ]]; then
   # Each evidence citation is a path optionally followed by :<line>. Verify every
   # cited file exists and, when a line is given, that it is within range.
-  read -r -a citations <<< "$EVIDENCE"
-  for tok in "${citations[@]}"; do
-    if [[ ! "$tok" =~ ^[A-Za-z0-9_./@-]+\.(nix|json|toml|py|md|sh|sql|ts|js|conf|cfg|css|age)(:[0-9]+)?$ ]]; then
-      fail "invalid evidence citation: $tok"
-    fi
-    path="${tok%%:*}"
-    line="${tok#*:}"
-    if [[ "$line" == "$tok" ]]; then line=""; fi
-    if [[ "$path" == /* || "$path" == *"/../"* || "$path" == ../* || "$path" == */.. ]]; then
-      fail "evidence path escapes the repository: $path"
-    fi
-    if [[ ! -e "$REPO_ROOT/$path" ]]; then
-      fail "evidence cites a file that does not exist: $path"
-    fi
-    if [[ -n "$line" ]]; then
-      total="$(wc -l < "$REPO_ROOT/$path")"
-      if (( line < 1 || line > total )); then
-        fail "evidence cites line $line outside $path ($total lines)"
+  repo_real="$(realpath "$REPO_ROOT")"
+  while IFS= read -r evidence_line; do
+    if [[ -z "$evidence_line" ]]; then continue; fi
+    read -r -a citations <<< "$evidence_line"
+    for tok in "${citations[@]}"; do
+      if [[ ! "$tok" =~ ^[A-Za-z0-9_./@-]+\.(nix|json|toml|py|md|sh|sql|ts|js|conf|cfg|css|age)(:[0-9]+)?$ ]]; then
+        fail "invalid evidence citation: $tok"
       fi
-    fi
-  done
+      path="${tok%%:*}"
+      line="${tok#*:}"
+      if [[ "$line" == "$tok" ]]; then line=""; fi
+      if [[ "$path" == /* || "$path" == *"/../"* || "$path" == ../* || "$path" == */.. ]]; then
+        fail "evidence path escapes the repository: $path"
+      fi
+      if [[ ! -e "$REPO_ROOT/$path" ]]; then
+        fail "evidence cites a file that does not exist: $path"
+      fi
+      resolved="$(realpath "$REPO_ROOT/$path")"
+      if [[ "$resolved" != "$repo_real/"* ]]; then
+        fail "evidence path escapes the repository: $path"
+      fi
+      if [[ -n "$line" ]]; then
+        total="$(wc -l < "$REPO_ROOT/$path")"
+        if (( line < 1 || line > total )); then
+          fail "evidence cites line $line outside $path ($total lines)"
+        fi
+      fi
+    done
+  done <<< "$EVIDENCE"
 fi
 
 # ── Guard 4: rate cap (read from the nix module config) ────────────────────

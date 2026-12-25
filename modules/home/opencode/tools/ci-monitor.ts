@@ -297,8 +297,8 @@ export default {
       gh(["run", "watch", runId, "--repo", repo, "--exit-status"], timeout * 1000);
     } catch (e: any) {
       // execFileSync throws on non-zero exit (run failed/cancelled) AND on timeout.
-      // Distinguish: if e.killed is true, the process was killed by execFileSync timeout.
-      if (e.killed) {
+      // Node reports a timeout as code ETIMEDOUT (e.killed can be unset), so check both.
+      if (e.killed || e.code === "ETIMEDOUT") {
         // The watch process was killed — fetch current status before returning
         let lastStatus = "unknown";
         try {
