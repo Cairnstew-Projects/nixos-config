@@ -56,6 +56,10 @@ in
       message = "my.services.future-agi.adminEmail must look like an email address (or be null).";
     }
     {
+      assertion = !cfg.enable || cfg.adminEmail == null || lib.hasAttr cfg.adminPasswordSecret config.age.secrets;
+      message = "my.services.future-agi.adminPasswordSecret '${cfg.adminPasswordSecret}' is not in the agenix secrets for this host.";
+    }
+    {
       assertion = !cfg.enable || missingSecrets == [ ];
       message = "my.services.future-agi requires agenix secrets on this host: ${lib.concatStringsSep ", " missingSecrets}";
     }

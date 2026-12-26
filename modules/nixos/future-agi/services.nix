@@ -131,7 +131,7 @@ let
     exit 1
   '';
 
-  adminEnabled = cfg.adminEmail != null && lib.hasAttr cfg.adminPasswordSecret config.age.secrets;
+  adminEnabled = cfg.adminEmail != null;
   adminPasswordPath = secretPath cfg.adminPasswordSecret;
 
   adminBootstrap = pkgs.writeShellScript "future-agi-admin-bootstrap" ''

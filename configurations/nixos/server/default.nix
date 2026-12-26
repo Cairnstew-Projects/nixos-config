@@ -187,6 +187,8 @@ in
   # served under a Caddy path prefix). First boot migrates for 10-30+ minutes.
   my.services.future-agi = {
     enable = true;
+    # 8000 is SillyTavern's loopback listener (services.sillytavern-nixos below).
+    apiPort = 8001;
     # Big SATA data drive — Postgres/ClickHouse/app state would eat the 23 GB
     # free on the root NVMe; Docker image storage already lives on /mnt/data.
     dataDir = "/mnt/data/future-agi";
