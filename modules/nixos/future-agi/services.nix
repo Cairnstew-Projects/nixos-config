@@ -142,7 +142,7 @@ let
     fi
     if ! ${pkgs.curl}/bin/curl -fsS "http://127.0.0.1:${toString cfg.apiPort}/health/" > /dev/null 2>&1; then
       echo "[future-agi admin] API not ready yet; retrying on next timer tick"
-      exit 0
+      exit 1
     fi
     password="$(cat ${lib.escapeShellArg adminPasswordPath})"
     set +e
