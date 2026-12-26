@@ -23,6 +23,7 @@ bumping `version`:
 | `otlpPorts.grpc` / `.http` | `4317` / `4318` | Loopback OTLP ingest ports |
 | `minioPort` | `9005` | Loopback object-storage port |
 | `dataDir` | `/var/lib/future-agi` | Host data subdirs (app/postgres/clickhouse) |
+| `temporalDir` | `null` | Separate fast-storage bind mount for `/data/temporal` (Temporal SQLite) |
 | `backend` / `autoPrune` | `docker` / `true` | OCI backend |
 | `telemetry` | `false` | Deployment telemetry (off ⇒ `FUTURE_AGI_TELEMETRY_DISABLED=true`) |
 | `adminEmail` / `adminName` | `null` / `""` | Bootstrap owner account (created by timer once API is healthy) |
@@ -62,8 +63,12 @@ assets break behind a Caddy path prefix). Add a dashboard card with
 ## Notes
 
 - **First boot:** migrations take 10–30+ minutes; the UI shows a starting page
-  and `/health/` answers 503 until ready. The app image's healthcheck has a
-  3600 s start period.
+  and `/health/` answers 503 until ready (server measured 18m46s on 2026-12-26).
+  The app image's healthcheck has a 3600 s start period.
+- **Storage:** keep `temporalDir` on fast storage (NVMe). On `/mnt/data` (HDD,
+  ~85 ms/fsync) Temporal's SQLite logged `context deadline exceeded` constantly
+  and schedules failed; on NVMe (`/var/lib/future-agi-temporal` on server) the
+  errors disappear. Postgres/ClickHouse stay under `dataDir`.
 - **Standalone is permanent:** data cannot be migrated to Distributed/Helm.
 - **Enterprise features** (Epoch, Error Feed, Insights, Turing/Protect, Falcon)
   need a license key; OSS includes tracing, evals, simulate, gateway, guardrails.
