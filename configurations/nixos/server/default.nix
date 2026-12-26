@@ -179,6 +179,22 @@ in
     };
   };
 
+  # ── Future AGI Standalone (LLM observability/evals/gateway) ────────────
+  # Self-hosted Future AGI Standalone: app (API + worker + collector + gateway
+  # + UI + Redis + MinIO) + Postgres + ClickHouse. Tailnet-only: UI/API/storage
+  # are published by the module's own tailscale serve units on 8450/8451/8452
+  # (the UI is a BrowserRouter SPA with root-relative assets, so it cannot be
+  # served under a Caddy path prefix). First boot migrates for 10-30+ minutes.
+  my.services.future-agi = {
+    enable = true;
+    # Big SATA data drive — Postgres/ClickHouse/app state would eat the 23 GB
+    # free on the root NVMe; Docker image storage already lives on /mnt/data.
+    dataDir = "/mnt/data/future-agi";
+    publicHost = "server.tail685690.ts.net";
+    adminEmail = "sean.cairnsst@gmail.com";
+    adminName = "Sean Cairns";
+  };
+
   # ── Backup Target ──────────────────────────────────────────────────────
   # Hosts restic repositories for desktop/laptop under /mnt/data/backup
   # (SFTP-chrooted over tailnet SSH port 22 — no new ports). Each source's
@@ -1121,6 +1137,12 @@ in
       description = "opencode web UI (nix-config instance)";
       href = "http://localhost:4200/";
       servePort = 8443;
+    }
+    {
+      label = "Future AGI";
+      description = "Self-hosted LLM observability, evals, simulation and gateway";
+      href = "http://localhost:3000/";
+      servePort = 8450;
     }
   ];
 

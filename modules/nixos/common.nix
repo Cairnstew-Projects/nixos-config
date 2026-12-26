@@ -61,6 +61,7 @@ in
     ./letta
     ./jan
     ./ai/comfyui
+    ./future-agi
 
     # ── AI Image Generation ──────────────────────────────────────────────────
     inputs.stable-diffusion-webui-nix.nixosModules.default

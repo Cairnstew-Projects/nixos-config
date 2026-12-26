@@ -3555,3 +3555,11 @@ Fix: on GitHub, run `gh repo rename` then `POST /repos/{old}/transfer`; update t
 Symptom: the failure sweep filed #268 (`push` on master) and #269 (`workflow_dispatch` on master) at 2026-12-24 12:50 UTC for `opencode ci`, citing runs 51385984008 / 51386464764 from 2026-12-23 16:47–16:49 UTC. Both had failed at the OIDC exchange with `invalid_grant`. The repo-specific credential fix (commit `91f0b7f5`, `sk_c1a03323-…` in `.github/workflows/opencode-ci.yml:69`) landed 2026-12-23 18:22 UTC, and `opencode ci` had been green since (runs 51588711808, 51589724274); the sweep's fixed `since: 24h` window (`.github/workflows/opencode-failure-review.yml:67`) still contained the pre-fix failures when it ran.
 
 Fix: before debugging a fresh `ci-failure` issue, compare the cited run dates against the fix commits — `git log --since='<first failure>' -- .github/ tools/ci/` — and check the workflow's latest runs (`gh run list -w opencode-ci.yml`). If all cited runs predate the fix, close as not planned with the fix SHA and green run links (the built-in repair triage did the same for #270). Dedupe is keyed per workflow+event hash, so a newly filed issue can still describe an already-fixed failure.
+
+---
+
+**`git commit` fails with `unable to append to '.git/logs/HEAD': Permission denied` when `.git/logs/*` is root-owned** (2026-12-26, desktop)
+
+Symptom: `git add` succeeded but `git commit` aborted with `fatal: cannot update the ref 'HEAD': unable to append to '.git/logs/HEAD': Permission denied`; `.git/logs/HEAD` and the sibling log files were `root:root 0644` while the rest of the checkout was `seanc:users` (left by an earlier `sudo git` operation).
+
+Fix: `sudo chown -R seanc:users .git/logs` (no data change) and retry the commit; do not `sudo git commit` (that leaves the next commit root-owned again). Check with `find .git/logs ! -user "$(id -un)"` when this error appears.
