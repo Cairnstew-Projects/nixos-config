@@ -142,7 +142,7 @@ let
     fi
     if ! ${pkgs.curl}/bin/curl -fsS "http://127.0.0.1:${toString cfg.apiPort}/health/" > /dev/null 2>&1; then
       echo "[future-agi admin] API not ready yet; retrying on next timer tick"
-      exit 1
+      exit 0
     fi
     password="$(cat ${lib.escapeShellArg adminPasswordPath})"
     set +e
@@ -274,7 +274,11 @@ in
       description = "Retry Future AGI bootstrap admin creation until the API is ready";
       wantedBy = [ "timers.target" ];
       timerConfig = {
-        OnBootSec = "2min";
+        # OnActiveSec (relative to timer start), not OnBootSec: on the first
+        # activation of an already-booted host OnBootSec has long elapsed, so
+        # the timer fires immediately during switch-to-configuration and a
+        # failed service aborts the rebuild.
+        OnActiveSec = "2min";
         OnUnitActiveSec = "5min";
         Unit = "future-agi-admin-bootstrap.service";
       };
