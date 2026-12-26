@@ -190,6 +190,9 @@ in
     # Big SATA data drive — Postgres/ClickHouse/app state would eat the 23 GB
     # free on the root NVMe; Docker image storage already lives on /mnt/data.
     dataDir = "/mnt/data/future-agi";
+    # 8000 is taken by SillyTavern; the tailnet API listener (:8451) forwards
+    # to this loopback port.
+    apiPort = 18000;
     publicHost = "server.tail685690.ts.net";
     adminEmail = "sean.cairnsst@gmail.com";
     adminName = "Sean Cairns";
