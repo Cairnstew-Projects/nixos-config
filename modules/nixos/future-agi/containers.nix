@@ -10,6 +10,9 @@ in
         image = "${cfg.image}:${cfg.version}";
         volumes = [
           "${cfg.dataDir}/app:/data:rw"
+        ]
+        ++ lib.optional (cfg.temporalDir != null) "${cfg.temporalDir}:/data/temporal:rw"
+        ++ [
           "${./files/agentcc.yaml}:/etc/futureagi/secrets/agentcc.yaml:ro"
         ]
         ++ cfg.extraVolumes;
