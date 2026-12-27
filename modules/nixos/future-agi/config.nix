@@ -21,6 +21,7 @@ in
       "d ${cfg.dataDir}/app 0700 root root -"
       "d ${cfg.dataDir}/postgres 0700 root root -"
       "d ${cfg.dataDir}/clickhouse 0700 root root -"
-    ];
+    ]
+    ++ lib.optional (cfg.temporalDir != null) "d ${cfg.temporalDir} 0700 root root -";
   };
 }

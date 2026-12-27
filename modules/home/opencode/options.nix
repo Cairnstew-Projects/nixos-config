@@ -492,6 +492,33 @@ in
       description = "Shorthand for <option>settings.model</option>. Takes highest priority — overrides any auto-selected default.";
     };
 
+    futureAgiRoute = {
+      enable = mkEnableOption ''
+        route configured opencode model ids through the Future AGI gateway by
+        rewriting them with <option>futureAgiRoute.modelMap</option> before the
+        config is rendered (default model, agent models and the title small
+        model). Keep writing the direct provider ids as usual and leave this on
+        to send those calls through Future AGI.<br/>
+        <br/>
+        The Future AGI provider itself is configured by the host/homeManager
+        integration (proxied gateway URL + agenix key); this option only
+        performs the model-id rewrite.
+      '';
+
+      modelMap = mkOption {
+        type = types.attrsOf types.str;
+        default = { };
+        example = {
+          "opencode-go/deepseek-v4.1-flash" = "future-agi/deepseek/deepseek-v4.1-flash-1214";
+        };
+        description = ''
+          Direct model id → routed model id rewrite map applied when
+          <option>futureAgiRoute.enable</option> is true. Entries not in the
+          map are left unchanged.
+        '';
+      };
+    };
+
     share = mkOption {
       type = types.nullOr (types.enum [ "manual" "auto" "disabled" ]);
       default = null;

@@ -73,6 +73,18 @@ in
       description = "Host data directory; per-container subdirectories app/, postgres/ and clickhouse/ are bind-mounted in place of the compose named volumes.";
     };
 
+    temporalDir = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      description = ''
+        Optional host directory bind-mounted over /data/temporal (the embedded
+        Temporal dev server's SQLite database). Null keeps it under
+        <dataDir>/app/temporal. Point it at fast (NVMe) storage when dataDir is
+        an HDD: Temporal fsyncs constantly and its persistence calls time out
+        with "context deadline exceeded" when SQLite fsyncs take ~85 ms.
+      '';
+    };
+
     backend = mkOption {
       type = types.enum [ "docker" "podman" ];
       default = "docker";
@@ -148,7 +160,12 @@ in
       apiPort = mkOption {
         type = types.port;
         default = 8451;
-        description = "Tailnet HTTPS port for the API.";
+        description = "Tailnet HTTPS port for the API (including /mcp).";
+      };
+      gatewayPort = mkOption {
+        type = types.port;
+        default = 8453;
+        description = "Tailnet HTTPS port for the embedded LLM gateway (provider baseURL from other tailnet hosts, e.g. opencode).";
       };
       storagePort = mkOption {
         type = types.port;

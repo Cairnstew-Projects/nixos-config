@@ -3563,3 +3563,21 @@ Fix: before debugging a fresh `ci-failure` issue, compare the cited run dates ag
 Symptom: `git add` succeeded but `git commit` aborted with `fatal: cannot update the ref 'HEAD': unable to append to '.git/logs/HEAD': Permission denied`; `.git/logs/HEAD` and the sibling log files were `root:root 0644` while the rest of the checkout was `seanc:users` (left by an earlier `sudo git` operation).
 
 Fix: `sudo chown -R seanc:users .git/logs` (no data change) and retry the commit; do not `sudo git commit` (that leaves the next commit root-owned again). Check with `find .git/logs ! -user "$(id -un)"` when this error appears.
+
+---
+
+**New `systemd.timers` with `OnBootSec` fire immediately during `nixos-rebuild switch`, and a failing triggered service aborts switch-to-configuration (exit 4)** (2026-12-26, desktop)
+
+Symptom: the first remote activation of the future-agi module printed `warning: the following units failed: future-agi-admin-bootstrap.service` (`API not ready yet`, exit 1) and then `switching to system configuration ... failed (status 4)`; the new containers had actually started and the config was not recorded as switched. `OnBootSec = "2min"` is relative to system boot, so on an already-booted host the timer fires the moment systemd loads it during the switch.
+
+Fix: use `OnActiveSec = "2min"` + `OnUnitActiveSec = "5min"` for timers that should first run after the unit is enabled/started (see `modules/nixos/future-agi/services.nix:277`); make readiness-polling oneshots exit 0 until ready and retry on the next tick, instead of failing the unit. Verify a first activation on a live host ends with `finished switching to system configuration` and exit code 0.
+
+---
+
+**Temporal dev server SQLite on the `/mnt/data` HDD spams `context deadline exceeded`; keep `/data/temporal` on NVMe** (2026-12-26, desktop)
+
+Symptom: after future-agi bring-up on `server`, Docker healthchecks passed (UI/API 200, container `healthy`) and schedules had been registered, but `docker logs future-agi-app` produced ~518 ERROR/WARN lines per 2 minutes (`GetWorkflowExecution ... context deadline exceeded`, `Persistent fetch operation Failure`), `/proc/pressure/io` sat around 50%, and the admin-bootstrap `create_user` took 87 seconds. A 20-fsync probe measured ~85 ms/fsync on `/mnt/data` vs 0.7 ms on `/tmp` (NVMe root).
+
+Cause: the future-agi `app` container stores its embedded Temporal dev server SQLite database at `/data/temporal/temporal.db`; with `dataDir` on the 1.8T SATA HDD, every SQLite fsync stalls Temporal persistence past its internal deadlines.
+
+Fix: bind-mount fast storage over `/data/temporal` (module option `my.services.future-agi.temporalDir`, set to `/var/lib/future-agi-temporal` on `server`). Stop the app, copy the existing `temporal.db*` across so the registered schedules survive, start again, then confirm `docker logs --since 1m future-agi-app | grep -c "context deadline exceeded"` is 0 and `temporal schedule list --address 127.0.0.1:7233` lists the schedules. Keep Postgres/ClickHouse under `dataDir` and measure fsync latency before blaming Temporal itself.
