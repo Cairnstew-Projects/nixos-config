@@ -115,3 +115,17 @@ default for understanding. Use screenshots only when layout/appearance matters.
 - Grounded in `modules/home/helium/options.nix:78`,
   `GOTCHAS.md:3347`, and
   `modules/nixos/profiles/system/workstation.nix:103`.
+
+### 2026-12-27 — the helium tools exist in the catalog even when no Helium is running; ECONNREFUSED → use Playwright
+- Lesson: the Availability section only covers "if the tools are missing".
+  When the desktop is at the SDDM greeter (no graphical session, no Helium
+  process), the `helium` tools are still listed and every call fails with
+  `Could not connect to Chrome … ECONNREFUSED 127.0.0.1:9222`. Launching
+  `helium` from the mosh shell fails with "Missing X server or $DISPLAY", and a
+  leftover `~/.config/net.imput.helium/DevToolsActivePort` (dated days earlier)
+  looks valid but is stale. Playwright's headless Chromium drove the same
+  tailnet URL and reproduced the web flow, so a browser bug can still be
+  debugged without Helium.
+- Fix: before using the helium tools check `pgrep -af helium` and
+  `$DISPLAY`/`$WAYLAND_DISPLAY`; don't trust an old `DevToolsActivePort`; when
+  there is no graphical session, fall back to Playwright instead of retrying.
