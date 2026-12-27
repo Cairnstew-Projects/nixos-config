@@ -496,3 +496,17 @@ now, never aspirational. Record each applied change in the RUN LOG below.
   the path. Independently of the wiring, have such a skill **fail loudly** when
   its script is absent rather than silently skipping the step — an unmeasured
   pass presented as measurement is worse than an honest refusal.
+
+### 2026-12-27 — model-id routing must also feed the nixtest chain fixture
+- Lesson: adding the transparent `futureAgiRoute` model rewrite changed the
+  rendered fallback chains, but `realChains` in `modules/flake-parts/nixtest.nix`
+  read the raw `modelFallback.chains` option value, so the decision-log test
+  still expected the unrouted `opencode-go/deepseek-v4.1-flash` rung while
+  `fallback.nix` rendered `future-agi/deepseek/deepseek-v4.1-flash-1214`. A
+  model-routing change has two outputs (the default/agent config and the chain
+  JSON) and the live-chain test fixture must be derived through the same
+  render-time transform.
+- Fix: keep one shared routing helper (`modules/home/opencode/routing.nix`)
+  imported by `config.nix`, `fallback.nix` and `nixtest.nix`; apply `.chain` in
+  `nixtest.nix` before passing `realChains` to tests, and assert the routed
+  skipped model id in `tests/opencode-model-fallback_test.nix`.
