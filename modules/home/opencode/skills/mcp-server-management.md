@@ -446,3 +446,18 @@ mcp.my-server = {
   module's config (guarded by that module's enable option, absolute command
   paths) and let the central `my.programs.opencode.mcp` mapping render it; only
   edit `modules/home/opencode/config.nix` for opencode-only servers.
+
+### 2026-12-27 — Gotcha 3 is stale: the manifest is unordered; remote MCP `headers` take `{file:...}`
+- Lesson: Gotcha 3 above ("Secrets must be alphabetically ordered") does not
+  match the repo: `modules/nixos/secrets/secrets-manifest.json` has never been
+  sorted (`futureagi-*` sat after `soloist-api-key`), and appending three new
+  entries at the end passed `nix run .#secrets-validate` and both host evals with
+  no warning. Order is not validated; do not re-sort the manifest as part of an
+  unrelated change.
+- Verified remote MCP auth: a `type = "remote"` server's `headers` map accepts
+  `{file:/run/agenix/<name>}` substitution (`modules/nixos/homeManager/config.nix:228-229`),
+  and the secret must be owned by the opencode user (`owner = lib.mkForce username`
+  in `modules/nixos/homeManager/config.nix:60-62`) because the manifest owner is
+  root while opencode runs as `seanc`. With that, the Future AGI MCP server
+  connected and `list_projects` returned the two demo projects over
+  `https://server.tail685690.ts.net:8451/mcp`.
