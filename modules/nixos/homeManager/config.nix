@@ -6,6 +6,11 @@ let
   cfg = config.my.homeManager;
   mcpServersPkgs = inputs.mcp-servers-nix.packages.${pkgs.system};
 
+  # Future AGI Standalone is deployed on `server`; its gateway and MCP are
+  # tailnet-only HTTPS endpoints (see modules/nixos/future-agi).
+  futureAgiGatewayUrl = "https://server.tail685690.ts.net:8453/v1";
+  futureAgiMcpUrl = "https://server.tail685690.ts.net:8451/mcp";
+
   # MCP wrapper packages live in ./mcp-wrappers.nix (recon M11).
   # Values are byte-identical to the block that previously lived here.
   mcpWrappers = import ./mcp-wrappers.nix {
@@ -52,6 +57,9 @@ in
       opencodeWeb-password = { owner = lib.mkForce username; group = lib.mkForce "users"; };
       groq-api-key = { owner = lib.mkForce username; };
       openrouter-api-key = { owner = lib.mkForce username; };
+      futureagi-gateway-api-key = { owner = lib.mkForce username; };
+      futureagi-mcp-api-key = { owner = lib.mkForce username; };
+      futureagi-mcp-secret-key = { owner = lib.mkForce username; };
       github-token = { owner = lib.mkForce username; group = lib.mkForce "users"; };
       google-calendar-oauth = { owner = lib.mkForce username; group = lib.mkForce "users"; };
     };
@@ -157,6 +165,26 @@ in
           model = lib.mkDefault "opencode-go/deepseek-v4.1-flash";
           enableMcpIntegration = lib.mkDefault true;
 
+          # Future AGI Standalone gateway (server tailnet :8453) + MCP (:8451).
+          # Provider API key and MCP key pair live in agenix and are read by
+          # opencode at runtime ({file:...}). Guarded on the secrets existing.
+          settings = lib.mkMerge [
+            (lib.mkIf (config.age.secrets ? "futureagi-gateway-api-key") {
+              providers.future-agi = {
+                name = "Future AGI";
+                package = "aisdk:@ai-sdk/openai-compatible";
+                settings = {
+                  baseURL = futureAgiGatewayUrl;
+                  apiKey = "{file:${config.age.secrets."futureagi-gateway-api-key".path}}";
+                };
+                models."openai/gpt-4o-mini" = {
+                  name = "GPT-4o mini (Future AGI gateway)";
+                  limit = { context = 128000; output = 16384; };
+                };
+              };
+            })
+          ];
+
           # Shopping MCP servers. Each is enabled only when its agenix secret
           # exists (declared in secrets-manifest.json). Servers:
           #   - ebay  → secondhand-mcp (official Browse API, free dev keys)
@@ -188,6 +216,21 @@ in
                 timeout = 120000;
               };
             })
+            (lib.mkIf
+              (config.age.secrets ? "futureagi-mcp-api-key"
+                && config.age.secrets ? "futureagi-mcp-secret-key")
+              {
+                future-agi = {
+                  enabled = true;
+                  type = "remote";
+                  url = futureAgiMcpUrl;
+                  headers = {
+                    X-Api-Key = "{file:${config.age.secrets."futureagi-mcp-api-key".path}}";
+                    X-Secret-Key = "{file:${config.age.secrets."futureagi-mcp-secret-key".path}}";
+                  };
+                  timeout = 120000;
+                };
+              })
           ];
 
           # references.sillytavern: enable when opencode supports the

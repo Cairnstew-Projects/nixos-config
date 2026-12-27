@@ -166,6 +166,7 @@ let
     done
     "$ts" serve --bg --https ${toString cfg.tailnet.uiPort} http://127.0.0.1:${toString cfg.port}
     "$ts" serve --bg --https ${toString cfg.tailnet.apiPort} http://127.0.0.1:${toString cfg.apiPort}
+    "$ts" serve --bg --https ${toString cfg.tailnet.gatewayPort} http://127.0.0.1:${toString cfg.gatewayPort}
     "$ts" serve --bg --https ${toString cfg.tailnet.storagePort} http://127.0.0.1:${toString cfg.minioPort}
   '';
 
@@ -173,6 +174,7 @@ let
     ts=${pkgs.tailscale}/bin/tailscale
     "$ts" serve --https ${toString cfg.tailnet.uiPort} off || true
     "$ts" serve --https ${toString cfg.tailnet.apiPort} off || true
+    "$ts" serve --https ${toString cfg.tailnet.gatewayPort} off || true
     "$ts" serve --https ${toString cfg.tailnet.storagePort} off || true
   '';
 in
@@ -244,7 +246,7 @@ in
     };
 
     systemd.services.future-agi-tailscale-serve = lib.mkIf cfg.tailnet.enable {
-      description = "tailscale serve: Future AGI UI/API/storage on :${toString cfg.tailnet.uiPort} :${toString cfg.tailnet.apiPort} :${toString cfg.tailnet.storagePort}";
+      description = "tailscale serve: Future AGI UI/API/gateway/storage on :${toString cfg.tailnet.uiPort} :${toString cfg.tailnet.apiPort} :${toString cfg.tailnet.gatewayPort} :${toString cfg.tailnet.storagePort}";
       wantedBy = [ "multi-user.target" ];
       wants = [ "tailscaled.service" ];
       after = [ "tailscaled.service" "future-agi-network.service" ];

@@ -160,7 +160,12 @@ in
       apiPort = mkOption {
         type = types.port;
         default = 8451;
-        description = "Tailnet HTTPS port for the API.";
+        description = "Tailnet HTTPS port for the API (including /mcp).";
+      };
+      gatewayPort = mkOption {
+        type = types.port;
+        default = 8453;
+        description = "Tailnet HTTPS port for the embedded LLM gateway (provider baseURL from other tailnet hosts, e.g. opencode).";
       };
       storagePort = mkOption {
         type = types.port;
