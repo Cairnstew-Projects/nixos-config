@@ -131,7 +131,7 @@ let
     exit 1
   '';
 
-  adminEnabled = cfg.adminEmail != null && lib.hasAttr cfg.adminPasswordSecret config.age.secrets;
+  adminEnabled = cfg.adminEmail != null;
   adminPasswordPath = secretPath cfg.adminPasswordSecret;
 
   adminBootstrap = pkgs.writeShellScript "future-agi-admin-bootstrap" ''
@@ -142,7 +142,7 @@ let
     fi
     if ! ${pkgs.curl}/bin/curl -fsS "http://127.0.0.1:${toString cfg.apiPort}/health/" > /dev/null 2>&1; then
       echo "[future-agi admin] API not ready yet; retrying on next timer tick"
-      exit 0
+      exit 1
     fi
     password="$(cat ${lib.escapeShellArg adminPasswordPath})"
     set +e
