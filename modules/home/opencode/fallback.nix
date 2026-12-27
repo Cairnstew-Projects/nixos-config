@@ -19,6 +19,11 @@ let
 
   cfg = config.my.programs.opencode;
 
+  # Route chains through the Future AGI gateway when futureAgiRoute is on.
+  renderedChains = lib.mapAttrs
+    (_: (import ./routing.nix { inherit cfg; }).chain)
+    cfg.modelFallback.chains;
+
   # Chains rendered to a JSON file at a stable path. Read-only is fine: it is
   # pure Nix config; only the RESOLVED winners go into mutable files.
   fallbackConfigFile = ".config/opencode/model-fallback.json";
@@ -89,7 +94,7 @@ in
             window is a trailing 5h sliding window with no fixed anchor and
             cannot be paced). Either set a weekly/monthly cap or drop pacing.enable.''
         else
-          cfg.modelFallback.chains;
+          renderedChains;
     };
   };
 

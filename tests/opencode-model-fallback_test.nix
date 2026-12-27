@@ -334,8 +334,9 @@ in
                                 OPENCODE_SELECT_LOG="$dir/log.jsonl"
 
                               # Usable run: monthly 94 > deepseek-v4.1-flash static cap 90 ->
-                              # skipped by static, muse-spark chosen. The log line must contain
-                              # the expected skipped entry.
+                              # skipped by static, muse-spark chosen. The logged model id
+                              # is the Future AGI routed id fallback.nix renders. The log
+                              # line must contain the expected skipped entry.
                               out=$(bash "$wrap" --agent default)
                               [ "$out" = "opencode-go/muse-spark-1.3-contributor" ] || { echo "FAIL: won model (got: $out)" >&2; exit 1; }
                               [ -s "$dir/log.jsonl" ] || { echo "FAIL: no log line written" >&2; exit 1; }
@@ -343,7 +344,7 @@ in
                                   and (.agent == "default")
                                   and (.degraded == false)
                                   and (.skipped | length) == 1
-                                  and (.skipped[0].model == "opencode-go/deepseek-v4.1-flash")
+                                  and (.skipped[0].model == "future-agi/deepseek/deepseek-v4.1-flash-1214")
                                   and (.skipped[0].window == "monthly")
                                   and (.skipped[0].used == 94)
                                   and (.skipped[0].cap == 90)

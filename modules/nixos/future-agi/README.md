@@ -67,6 +67,12 @@ assets break behind a Caddy path prefix). Add a dashboard card with
 - **Opencode integration** (`modules/nixos/homeManager/config.nix`):
   - Provider `future-agi` → `https://server.tail685690.ts.net:8453/v1`
     (tailnet gateway), API key from `futureagi-gateway-api-key`.
+  - Routing toggle: `my.programs.opencode.futureAgiRoute.enable` (defaults to
+    true when the gateway secret exists) rewrites configured model ids through
+    `modelMap` — default model, agent models, title model and fallback chains.
+    The default `opencode-go/deepseek-v4.1-flash` becomes
+    `future-agi/deepseek/deepseek-v4.1-flash-1214`. Set `enable = false` to
+    restore direct provider calls (or override `modelMap` for other entries).
   - Remote MCP `future-agi` → `https://server.tail685690.ts.net:8451/mcp`
     with `X-Api-Key` / `X-Secret-Key` from the `futureagi-mcp-*` secrets.
   - The gateway key is created from the admin org via

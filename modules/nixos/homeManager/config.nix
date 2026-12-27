@@ -10,6 +10,13 @@ let
   # tailnet-only HTTPS endpoints (see modules/nixos/future-agi).
   futureAgiGatewayUrl = "https://server.tail685690.ts.net:8453/v1";
   futureAgiMcpUrl = "https://server.tail685690.ts.net:8451/mcp";
+  # Route direct model ids through the gateway when the gateway key exists.
+  # Set my.programs.opencode.futureAgiRoute.enable = false to call the direct
+  # provider instead (the model definitions themselves stay unchanged).
+  futureAgiRouteEnabled = config.age.secrets ? "futureagi-gateway-api-key";
+  futureAgiModelMap = {
+    "opencode-go/deepseek-v4.1-flash" = "future-agi/deepseek/deepseek-v4.1-flash-1214";
+  };
 
   # MCP wrapper packages live in ./mcp-wrappers.nix (recon M11).
   # Values are byte-identical to the block that previously lived here.
@@ -168,6 +175,10 @@ in
           # Future AGI Standalone gateway (server tailnet :8453) + MCP (:8451).
           # Provider API key and MCP key pair live in agenix and are read by
           # opencode at runtime ({file:...}). Guarded on the secrets existing.
+          futureAgiRoute = {
+            enable = lib.mkDefault futureAgiRouteEnabled;
+            modelMap = lib.mkDefault futureAgiModelMap;
+          };
           settings = lib.mkMerge [
             (lib.mkIf (config.age.secrets ? "futureagi-gateway-api-key") {
               providers.future-agi = {
@@ -181,6 +192,7 @@ in
                   "deepseek/deepseek-v4.1-flash-1214" = {
                     name = "DeepSeek V4.1 Flash 1214 (Future AGI gateway)";
                     limit = { context = 1048576; output = 384000; };
+                    settings.reasoningEffort = "high";
                   };
                   "openai/gpt-4o-mini" = {
                     name = "GPT-4o mini (Future AGI gateway)";
@@ -321,6 +333,7 @@ in
             allowedProviders = lib.mkDefault [
               "opencode-go"
               "opencode-zen"
+              "future-agi"
               "clarifai"
               "deepinfra"
             ];

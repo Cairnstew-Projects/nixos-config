@@ -5,13 +5,19 @@
       testDir = "${inputs.self}/tests";
 
       # Real evaluated modelFallback chains from the desktop host's
-      # home-manager config (modules/nixos/homeManager/config.nix). Passed
-      # into the test files so tests/opencode-model-fallback_test.nix builds
-      # its fixtures from the LIVE config instead of hand-copied chain shapes
-      # (kills fixture drift; the deployed ~/.config/opencode/model-fallback.json
-      # is builtins.toJSON { chains = ... } of exactly this value).
+      # home-manager config (modules/nixos/homeManager/config.nix), with the
+      # Future AGI model-id rewrite applied exactly as fallback.nix renders
+      # them. Passed into the test files so
+      # tests/opencode-model-fallback_test.nix builds its fixtures from the
+      # LIVE config instead of hand-copied chain shapes (kills fixture drift;
+      # the deployed ~/.config/opencode/model-fallback.json is builtins.toJSON
+      # { chains = ... } of exactly this value).
+      opencodeCfg =
+        config.flake.nixosConfigurations.desktop.config.home-manager.users."seanc".my.programs.opencode;
       realChains =
-        config.flake.nixosConfigurations.desktop.config.home-manager.users."seanc".my.programs.opencode.modelFallback.chains;
+        lib.mapAttrs
+          (_: (import "${inputs.self}/modules/home/opencode/routing.nix" { cfg = opencodeCfg; }).chain)
+          opencodeCfg.modelFallback.chains;
 
       testFiles =
         let

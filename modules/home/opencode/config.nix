@@ -176,6 +176,9 @@ let
 
   providers = import ./providers.nix { inherit lib cfg; };
 
+  # Route configured model ids through the Future AGI gateway when enabled.
+  routeModel = (import ./routing.nix { inherit cfg; }).model;
+
   # Python environment with networkx for the nix-graph MCP server
   nixGraphPython = pkgs.python3.withPackages (ps: [ ps.networkx ]);
 
@@ -290,7 +293,7 @@ let
   # temperature/top_p are NOT emitted: V2 keeps agent `request.body` but never
   # sends it (docs migrate-v1 §agents) — set those on a model variant instead.
   mkAgentConfig = agentCfg:
-    (lib.optionalAttrs (agentCfg.model != null) { model = agentCfg.model; })
+    (lib.optionalAttrs (agentCfg.model != null) { model = routeModel agentCfg.model; })
     // (lib.optionalAttrs (agentCfg.mode != null) { mode = agentCfg.mode; })
     // (lib.optionalAttrs (agentCfg.description != null) { description = agentCfg.description; })
     // (lib.optionalAttrs (agentCfg.prompt != null) { system = agentCfg.prompt; })
@@ -307,7 +310,7 @@ let
     agents = mapAttrs (_: mkAgentConfig) cfg.agents
       # V2 replaced `small_model` with the built-in `title` agent's model.
       // lib.optionalAttrs (cfg.smallModel != null) {
-      title.model = cfg.smallModel;
+      title.model = routeModel cfg.smallModel;
     };
   };
 
@@ -903,7 +906,7 @@ in
     })
 
     # ── Shorthands (plain assignment = priority 100, overrides mkDefault) ───
-    (mkIf (cfg.model != null) { programs.opencode.settings.model = cfg.model; })
+    (mkIf (cfg.model != null) { programs.opencode.settings.model = routeModel cfg.model; })
     (mkIf (cfg.share != null) { programs.opencode.settings.share = cfg.share; })
     # V2 renamed `autoupdate` to `update`. `true` maps to "notify", not V2's
     # "auto": this install is Nix-owned, so nothing may overwrite the store.
