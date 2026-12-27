@@ -49,14 +49,29 @@ let
       # Online peer exists but none answer, the tunnel is not forwarding packets.
       # Empty success, non-empty failure message.
       checkRemotePeer() {
-        local peer="" candidates="$CANARY_PEERS"
-        if [[ -z "$candidates" ]]; then
-          candidates=$(tailscale status --json 2>/dev/null | jq -r '
+        local peer="" candidates=""
+        local status_json
+        status_json=$(tailscale status --json 2>/dev/null || true)
+        if [[ -n "$CANARY_PEERS" ]]; then
+          # Only probe pinned peers that tailscale reports Online — an offline
+          # canary cannot answer and must not look like a dead data plane.
+          local online_ips
+          online_ips=$(jq -r '
+            .Peer | to_entries[]
+            | select(.value.Online == true)
+            | .value.TailscaleIPs[]' <<< "$status_json" 2>/dev/null || true)
+          for peer in $CANARY_PEERS; do
+            if grep -qxF "$peer" <<< "$online_ips"; then
+              candidates="$candidates${candidates:+ }$peer"
+            fi
+          done
+        else
+          candidates=$(jq -r '
             [.Peer | to_entries[]
              | select(.value.Online == true)
              | select((.value.OS // "") != "iOS" and (.value.OS // "") != "windows")
              | {ip: .value.TailscaleIPs[0], seen: (.value.LastSeen // "0000-00-00T00:00:00Z")}]
-            | sort_by(.seen) | reverse | .[].ip' 2>/dev/null)
+            | sort_by(.seen) | reverse | .[].ip' <<< "$status_json" 2>/dev/null || true)
         fi
         # No online peer to test (empty tailnet / not authenticated) — nothing
         # the data plane can be checked against, so don't flag.
