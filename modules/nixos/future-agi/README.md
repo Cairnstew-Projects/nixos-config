@@ -74,9 +74,10 @@ assets break behind a Caddy path prefix). Add a dashboard card with
     `POST /accounts/key/generate_secret_key/`. Both are persisted in Postgres
     (`/mnt/data/future-agi/postgres`). The gateway upstream provider is an
     organization credential (`POST /agentcc/provider-credentials/`, currently
-    `openrouter` / `openai/gpt-4o-mini`), pushed to the gateway via the org
-    config sync. Recreating the database requires recreating these keys and
-    updating the agenix secrets.
+    `openrouter` with `deepseek/deepseek-v4.1-flash-1214` and
+    `openai/gpt-4o-mini`), pushed to the gateway via the org config sync.
+    Recreating the database requires recreating these keys and updating the
+    agenix secrets.
 - **First boot:** migrations take 10–30+ minutes; the UI shows a starting page
   and `/health/` answers 503 until ready (server measured 18m46s on 2026-12-26).
   The app image's healthcheck has a 3600 s start period.

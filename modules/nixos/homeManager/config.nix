@@ -177,9 +177,15 @@ in
                   baseURL = futureAgiGatewayUrl;
                   apiKey = "{file:${config.age.secrets."futureagi-gateway-api-key".path}}";
                 };
-                models."openai/gpt-4o-mini" = {
-                  name = "GPT-4o mini (Future AGI gateway)";
-                  limit = { context = 128000; output = 16384; };
+                models = {
+                  "deepseek/deepseek-v4.1-flash-1214" = {
+                    name = "DeepSeek V4.1 Flash 1214 (Future AGI gateway)";
+                    limit = { context = 1048576; output = 384000; };
+                  };
+                  "openai/gpt-4o-mini" = {
+                    name = "GPT-4o mini (Future AGI gateway)";
+                    limit = { context = 128000; output = 16384; };
+                  };
                 };
               };
             })
