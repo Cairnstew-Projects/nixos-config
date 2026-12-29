@@ -139,3 +139,15 @@ default for understanding. Use screenshots only when layout/appearance matters.
 - Fix: create the tab with `new_page({url: "about:blank"})` (no network), then
   drive it with small `evaluate_script` chunks (≤1MB) instead of one big fetch,
   and re-check `list_pages` after any failed `new_page` before acting.
+
+### 2026-12-29 — `list_network_requests` is empty on a pre-existing tab; re-navigate via MCP to get the real error
+- Lesson: on the repo tab that was already open before this session,
+  `list_network_requests` returned "No requests found" and
+  `list_console_messages` was empty even though `performance.getEntriesByType
+  ("resource")` held 157 entries. A fresh `navigate_page` through the MCP on a
+  new tab recorded the actual failure (`Failed to load resource:
+  net::ERR_NETWORK_CHANGED`) and populated the request log.
+- Fix: when diagnosing why an existing tab is stuck, don't trust an empty
+  request/console list — either reproduce with `navigate_page` on a new tab or
+  read `performance` entries, `document.readyState` and `document.body.innerText`
+  via `evaluate_script`.
