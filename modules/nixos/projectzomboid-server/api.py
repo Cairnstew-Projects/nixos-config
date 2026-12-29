@@ -74,8 +74,11 @@ def uptime_seconds(unit):
         entered_mono = int(raw) / 1_000_000
     except ValueError:
         return None
-    with open("/proc/uptime") as fh:
-        boot_mono = time.time() - float(fh.read().split()[0])
+    try:
+        with open("/proc/uptime") as fh:
+            boot_mono = time.time() - float(fh.read().split()[0])
+    except (OSError, ValueError, IndexError):
+        return None
     return max(0, int(time.time() - (boot_mono + entered_mono)))
 
 

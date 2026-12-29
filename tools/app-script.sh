@@ -19,6 +19,10 @@
 #      tools/app-script.sh --flake ../houdini --check houdini-mcp
 set -euo pipefail
 
+TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=tools/lib/json.sh
+. "$TOOLS_DIR/lib/json.sh"
+
 FLAKE="."
 SYSTEM=""
 MODE="script"
@@ -40,7 +44,6 @@ if [[ -z "${APP:-}" ]]; then
   exit 2
 fi
 
-json_str() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
 
 # `builtins.getFlake` requires an absolute path for path refs (".", "../x").
 case "$FLAKE" in

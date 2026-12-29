@@ -17,6 +17,7 @@ import urllib.parse
 import urllib.request
 
 BASE_URL = "https://api.modrinth.com/v2"
+MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 USER_AGENT = "nixos-config-modpack-mcp/0.1.0"
 
 
@@ -35,9 +36,12 @@ def _api_get(path: str, params: dict | None = None) -> dict | list:
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+            raw = resp.read(MAX_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise ModrinthError(f"Modrinth API response exceeds {MAX_RESPONSE_BYTES} bytes")
+        return json.loads(raw.decode("utf-8"))
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
+        body = e.read(MAX_RESPONSE_BYTES).decode("utf-8", errors="replace")
         raise ModrinthError(f"Modrinth API {e.code} {e.reason}: {body[:300]}") from e
     except urllib.error.URLError as e:
         raise ModrinthError(f"Modrinth API unreachable: {e.reason}") from e
@@ -84,7 +88,7 @@ def get_project(project_id_or_slug: str) -> dict:
 
     Includes the official `wiki_url`, `issues_url`, `source_url`, `discord_url`,
     plus `status`, `body`, `downloads`, `game_versions`, and `loaders`."""
-    return _api_get(f"/project/{urllib.parse.quote(project_id_or_slug)}")
+    return _api_get(f"/project/{urllib.parse.quote(project_id_or_slug, safe='')}")
 
 
 def get_project_versions(
@@ -101,7 +105,7 @@ def get_project_versions(
         params["game_versions"] = game_versions
     if loaders:
         params["loaders"] = loaders
-    return _api_get(f"/project/{urllib.parse.quote(project_id_or_slug)}/version", params)
+    return _api_get(f"/project/{urllib.parse.quote(project_id_or_slug, safe='')}/version", params)
 
 
 def get_version(version_id: str) -> dict:
@@ -110,12 +114,12 @@ def get_version(version_id: str) -> dict:
     The `dependencies` field here is the compact {version_id, project_id,
     dependency_type} array — prefer this over /project/{id}/dependencies, which
     embeds full project objects and can be multi-MB."""
-    return _api_get(f"/version/{urllib.parse.quote(version_id)}")
+    return _api_get(f"/version/{urllib.parse.quote(version_id, safe='')}")
 
 
 def get_version_dependencies(version_id: str) -> list:
     """Fetch only a version's compact dependency array."""
-    return _api_get(f"/version/{urllib.parse.quote(version_id)}/dependencies")
+    return _api_get(f"/version/{urllib.parse.quote(version_id, safe='')}/dependencies")
 
 
 # ── Tool registry ───────────────────────────────────────────────────────────

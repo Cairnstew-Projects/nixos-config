@@ -20,7 +20,10 @@ def sha256_sri(data: bytes) -> str:
 
 
 def download_ytdlp(
-    url: str, fmt: str = "ba[ext=m4a]", extractor_args: str | None = None
+    url: str,
+    fmt: str = "ba[ext=m4a]",
+    extractor_args: str | None = None,
+    timeout: int = 180,
 ) -> bytes:
     """Run yt-dlp with the same flags/format as playlist-builder.nix."""
     extractor_args = extractor_args or "youtube:player_client=web_embedded"
@@ -33,7 +36,7 @@ def download_ytdlp(
         if extractor_args:
             cmd += ["--extractor-args", extractor_args]
         cmd += ["-o", out, url]
-        subprocess.run(cmd, check=True, capture_output=True)
+        subprocess.run(cmd, check=True, capture_output=True, timeout=timeout)
         files = [f for f in os.listdir(tmp) if f.startswith("song.")]
         if len(files) != 1:
             raise RuntimeError(f"yt-dlp produced {len(files)} files, expected 1")
