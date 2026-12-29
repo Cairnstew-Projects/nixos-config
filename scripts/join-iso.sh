@@ -31,10 +31,17 @@ while IFS= read -r url; do
         echo "Error: release asset URL outside ${RELEASE_PREFIX}: ${url}" >&2
         exit 1
     fi
+    asset="${url#"$RELEASE_PREFIX"}"
+    if [[ ! "$asset" =~ ^[A-Za-z0-9._+-]+$ ]]; then
+        echo "Error: unsafe release asset name: ${asset}" >&2
+        exit 1
+    fi
 done <<< "$URLS"
 
 echo "==> Downloading assets in parallel..."
-printf '%s\n' "$URLS" | xargs -P4 -n1 curl -fsSL -O --
+while IFS= read -r url; do
+    [[ -n "$url" ]] && printf '%s\0' "$url"
+done <<< "$URLS" | xargs -0 -P4 -n1 curl -fsSL -O --
 
 # --- Detect output type ---
 FILE_BASE="nixos-${HOST}"

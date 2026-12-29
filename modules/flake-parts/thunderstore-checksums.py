@@ -34,32 +34,12 @@ from __future__ import annotations
 import argparse
 import base64
 import concurrent.futures
-import importlib.util
 import json
 import os
 import sys
 from typing import Any, Dict, List, Tuple
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-
-
-def load_api() -> Any:
-    # Under `nix run` this script lives alone in the store, so the Nix wrapper
-    # points at the API module through THUNDERSTORE_API; invoked straight from
-    # the repo (or from a dev shell) it is a sibling file.
-    path = os.environ.get("THUNDERSTORE_API") or os.path.join(HERE, "thunderstore-api.py")
-    if not os.path.exists(path):
-        raise SystemExit(
-            f"thunderstore: cannot find thunderstore-api.py (looked at {path}); "
-            f"run this through `nix run .#thunderstore-<tool>` so the wrapper can "
-            f"point THUNDERSTORE_API at the store copy"
-        )
-    spec = importlib.util.spec_from_file_location("thunderstore_api", path)
-    if spec is None or spec.loader is None:
-        raise SystemExit(f"thunderstore: cannot import {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+from thunderstore_common import load_api
 
 
 def main(argv: List[str]) -> int:

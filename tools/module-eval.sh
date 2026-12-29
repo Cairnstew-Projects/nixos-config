@@ -30,6 +30,10 @@
 #      tools/module-eval.sh --host desktop --module hyprland --filter hypr
 set -euo pipefail
 
+TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=tools/lib/json.sh
+. "$TOOLS_DIR/lib/json.sh"
+
 REPO=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 HOST=""
 MODULE=""
@@ -86,7 +90,6 @@ fi
 
 HM_BOOL=false
 [[ "$HM" == 1 ]] && HM_BOOL=true
-json_str() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
 REPO_JSON=$(json_str "$REPO")
 HOST_JSON=$(json_str "$HOST")
 USER_JSON=$(json_str "$USER_ARG")

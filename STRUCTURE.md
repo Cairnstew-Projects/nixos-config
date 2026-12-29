@@ -135,7 +135,7 @@ Flake-level modules for outputs, packages, and development tools. `flake.nix` au
 | `templates.nix` | Flake templates exposed via `nix flake init` |
 | `test-runner.nix` | Test-runner app/package wiring |
 | `theming.nix` | Flake-level `theming.*` schema — the single source of truth for the colour scheme (`theming.scheme`, `theming.overrides`) |
-| `thunderstore.nix` | Thunderstore modpack sync packages/apps; `thunderstore-*.py` are its helpers |
+| `thunderstore.nix` | Thunderstore modpack sync packages/apps; `thunderstore-{api,common,checksums,sync}.py` are its helpers |
 | `README.md` | Documentation for flake-parts conventions |
 | `nixos-anywhere-deploy/` | Per-host nixos-anywhere deploy packages (`deploy-<host>`, `prepare-keys-<host>`) [→ packages.deploy-<host>] |
 | `secrets/` | Secrets CLI tools: `secrets-validate`, `secrets-set`, and the `.#secrets` devShell |
@@ -491,6 +491,7 @@ Repo tooling invoked through `just` recipes.
 | `disk-audit.sh` | Read-only disk-space table (filesystems, Nix generations, DB, caches) |
 | `git-preflight.sh` | Mechanical pre-push gate: gitignore, `.age` classification, format, optional eval/CI |
 | `gotcha.py` | Bounded search over `GOTCHAS.md` (`just gotcha <regex>`) |
+| `lib/json.sh` | Shared sourced shell helper for JSON-escaping a string (`json_str`) |
 | `module-eval.sh` | Evaluate a module/option against a real host via `extendModules` |
 | `nix-graph/` | Module dependency graph extractor + MCP server (`build_graph.py`, `extract.py`, `mcp_server.py`, `graph.json`, `README.md`) |
 | `nixtest-filter.py` | Select/skip nixtest suites by name |

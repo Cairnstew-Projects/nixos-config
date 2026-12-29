@@ -24,6 +24,7 @@ import urllib.request
 API_URL = "https://models.dev/api.json"
 DEFAULT_PROVIDER = "opencode-go"
 CACHE_TTL_SECONDS = 12 * 3600
+MAX_CATALOG_BYTES = 16 * 1024 * 1024
 USER_AGENT = "opencode-models/1.0 (nixos-config)"
 
 # Capability flag groups surfaced in the table / selectable via --capability.
@@ -59,7 +60,8 @@ def load_catalog(refresh: bool) -> dict:
         if age < CACHE_TTL_SECONDS:
             try:
                 with open(path, "r", encoding="utf-8") as fh:
-                    data = json.load(fh)
+                    loaded = json.load(fh)
+                data = loaded if isinstance(loaded, dict) else None
             except (OSError, ValueError):
                 data = None
 
@@ -67,8 +69,12 @@ def load_catalog(refresh: bool) -> dict:
         try:
             req = urllib.request.Request(API_URL, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=30) as resp:
-                raw = resp.read()
+                raw = resp.read(MAX_CATALOG_BYTES + 1)
+            if len(raw) > MAX_CATALOG_BYTES:
+                raise ValueError(f"catalog response exceeds {MAX_CATALOG_BYTES} bytes")
             data = json.loads(raw)
+            if not isinstance(data, dict):
+                raise ValueError("catalog JSON is not an object")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             tmp = path + ".tmp"
             with open(tmp, "wb") as fh:
@@ -79,8 +85,10 @@ def load_catalog(refresh: bool) -> dict:
             if os.path.exists(path):
                 try:
                     with open(path, "r", encoding="utf-8") as fh:
-                        data = json.load(fh)
-                    sys.stderr.write(f"[warn] fetch failed ({exc}); using stale cache\n")
+                        loaded = json.load(fh)
+                    data = loaded if isinstance(loaded, dict) else None
+                    if data is not None:
+                        sys.stderr.write(f"[warn] fetch failed ({exc}); using stale cache\n")
                 except (OSError, ValueError):
                     data = None
             if data is None:

@@ -179,17 +179,20 @@ def title_of(s: dict) -> str:
 
 def write_songs_toml(dir_path: str, name: str, songs: list[dict]):
     """Write songs.toml for a yt-dlp-source playlist (schema of playlist-builder.nix)."""
+    def toml_str(value: str) -> str:
+        return json.dumps(str(value))
+
     chunks = [
         "".join([
-            f'key = "{s["key"]}"\n',
-            f'url = "{s["url"]}"\n',
+            f'key = {toml_str(s["key"])}\n',
+            f'url = {toml_str(s["url"])}\n',
             f'format = "ba[ext=m4a]"\n',
-            f'title = "{title_of(s)}"\n',
+            f'title = {toml_str(title_of(s))}\n',
         ])
         for s in songs
     ]
     lines = [
-        f'name = "{name}"',
+        f'name = {toml_str(name)}',
         'source = "yt-dlp"',
         "",
         "[[songs]]",
