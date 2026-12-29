@@ -180,7 +180,7 @@ def title_of(s: dict) -> str:
 def write_songs_toml(dir_path: str, name: str, songs: list[dict]):
     """Write songs.toml for a yt-dlp-source playlist (schema of playlist-builder.nix)."""
     def toml_str(value: str) -> str:
-        return json.dumps(str(value))
+        return json.dumps(str(value), ensure_ascii=False).replace("\x7f", "\\u007f")
 
     chunks = [
         "".join([

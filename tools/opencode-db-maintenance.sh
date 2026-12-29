@@ -79,9 +79,10 @@ fi
 
 if [[ "$BACKUP" == 1 ]]; then
   BAK="$DB.bak-$(date +%Y%m%d-%H%M%S)"
-  BAK_SQL="${BAK//\'/\'\'}"
+  BAK_ESC="${BAK//\\/\\\\}"
+  BAK_ESC="${BAK_ESC//\"/\\\"}"
   echo "backing up to $BAK ..." >&2
-  sqlite3 "$DB" ".backup '$BAK_SQL'"
+  sqlite3 "$DB" ".backup \"$BAK_ESC\""
 elif [[ "$FORCE" == 0 ]]; then
   echo "db-maintenance: --no-backup requires --force" >&2
   exit 1
