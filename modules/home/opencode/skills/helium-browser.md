@@ -129,3 +129,13 @@ default for understanding. Use screenshots only when layout/appearance matters.
 - Fix: before using the helium tools check `pgrep -af helium` and
   `$DISPLAY`/`$WAYLAND_DISPLAY`; don't trust an old `DevToolsActivePort`; when
   there is no graphical session, fall back to Playwright instead of retrying.
+
+### 2026-12-29 — `new_page` nav timeout is 10s and leaves no page; open `about:blank` first on a slow link
+- Lesson: `new_page({url})` defaults to a 10s navigation timeout. On a slow
+  connection (this run: ~0.5 Mbps / 1–2s TTFB) it failed with `Navigation timeout
+  of 10000 ms exceeded` and `list_pages` was unchanged — no tab was created, so
+  the next tool call silently had no target. A single `evaluate_script` doing a
+  10MB fetch also hit the MCP request timeout; a 1MB fetch returned fine.
+- Fix: create the tab with `new_page({url: "about:blank"})` (no network), then
+  drive it with small `evaluate_script` chunks (≤1MB) instead of one big fetch,
+  and re-check `list_pages` after any failed `new_page` before acting.
