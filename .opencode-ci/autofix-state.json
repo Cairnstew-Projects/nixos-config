@@ -245,6 +245,15 @@
           "outcome": "pending"
         }
       ]
+    },
+    "pr-283": {
+      "attempts": [
+        {
+          "issue": 283,
+          "at": "2026-12-30T01:34:47.87306061Z",
+          "outcome": "pending"
+        }
+      ]
     }
   },
   "events": [
@@ -460,6 +469,12 @@
       "type": "attempt",
       "fingerprint": "flow-slop",
       "at": "2026-12-30T01:28:37.833276798Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-283",
+      "issue": 283,
+      "at": "2026-12-30T01:34:47.87306061Z"
     }
   ]
 }
