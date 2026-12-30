@@ -68,7 +68,7 @@ function queryAll(db: any, kind: string, sql: string, ...params: any[]): any[] {
 }
 
 // The primary agents whose prompts carry the checkpoint toggle.
-const CHECKPOINT_AGENTS = ["build", "researcher"] as const;
+const CHECKPOINT_AGENTS: readonly string[] = ["build", "researcher"];
 
 // The prompt for a given checkpoint agent lives under modules/home/opencode/agents/.
 function agentPromptPath(directory: string, agent: string): string | null {
@@ -177,9 +177,9 @@ export default {
         // changed across V2 builds; accept the documented `properties` form
         // and the flat form.
         const sessionID =
-          (event as any)?.properties?.sessionID ??
-          (event as any)?.data?.sessionID ??
-          (event as any)?.sessionID;
+          event?.properties?.sessionID ??
+          event?.data?.sessionID ??
+          event?.sessionID;
         if (!sessionID) continue;
 
         // Only guard the checkpoint-carrying agents (build, researcher).
@@ -194,7 +194,7 @@ export default {
         } catch {
           continue;
         }
-        if (!agent || !CHECKPOINT_AGENTS.includes(agent as any)) continue;
+        if (!agent || !CHECKPOINT_AGENTS.includes(agent)) continue;
 
         // Honour the live toggle: read the current value from the repo rather
         // than trusting a stale baked copy (exactly what the prompt tells the

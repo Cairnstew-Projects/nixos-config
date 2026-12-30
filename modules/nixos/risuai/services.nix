@@ -19,7 +19,7 @@ let
     def hexname(name):
         try:
             return bytes.fromhex(name).decode('utf-8')
-        except Exception:
+        except ValueError:
             return None
 
     def find_db():

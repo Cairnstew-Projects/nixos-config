@@ -117,8 +117,8 @@ let
           var t0 = performance.now();
           fetch('/api/metrics/metrics.json').then(function (r) { return r.json(); }).then(function (d) {
             document.getElementById('metrics-latency').textContent = (performance.now() - t0).toFixed(0) + 'ms';
-            metricsSubs.forEach(function (fn) { try { fn(d); } catch (e) {} });
-          }).catch(function () {});
+            metricsSubs.forEach(function (fn) { try { fn(d); } catch (e) { console.error(e); } });
+          }).catch(function (e) { console.error(e); });
         }
 
         var prevNet = null;
@@ -530,7 +530,7 @@ let
           var name = el.dataset.mcName, action = el.dataset.mcAction;
           fetch(mcApi + '/' + name + '/' + action, { method: 'POST' }).then(function (r) {
             setTimeout(mcRefresh, 1500);
-          }).catch(function () {});
+          }).catch(function (e) { console.error(e); });
         });
         mcRefresh();
         setInterval(mcRefresh, 10000);
@@ -590,7 +590,7 @@ let
           var el = ev.target.closest('[data-pz-action]');
           if (!el) return;
           fetch(pzApi + '/' + el.dataset.pzName + '/' + el.dataset.pzAction, { method: 'POST' })
-            .then(function () { setTimeout(pzRefresh, 2000); }).catch(function () {});
+            .then(function () { setTimeout(pzRefresh, 2000); }).catch(function (e) { console.error(e); });
         });
         pzRefresh();
         setInterval(pzRefresh, 10000);

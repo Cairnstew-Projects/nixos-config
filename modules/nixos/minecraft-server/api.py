@@ -42,7 +42,7 @@ def read_players(name):
             return None, None
         players, max_players = matches[-1]
         return int(players), int(max_players)
-    except Exception:
+    except OSError:
         return None, None
 
 
