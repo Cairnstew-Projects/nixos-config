@@ -351,7 +351,7 @@ Home Manager modules for user-level configuration.
 | `opencode/providers.md` | Provider documentation |
 | `opencode/agents/*.md` | Agent prompt definitions (`build`, `researcher`) |
 | `opencode/commands/*.md` | Custom slash-command definitions (10) |
-| `opencode/skills/*.md` | Agent skills (17: deploy-workflow, docker-management, git-repo-management, module-development, nixos-configuration, subagent-decomposition, secrets-management, testing-patterns, windows-integration, self-improvement, …) |
+| `opencode/skills/*.md` | Agent skills (18: deploy-workflow, docker-management, git-repo-management, module-development, nixos-configuration, subagent-decomposition, secrets-management, testing-patterns, windows-integration, self-improvement, …) |
 | `opencode/plugins/*.ts` | Local opencode plugins (`copylast.ts`, `self-improve-guard.ts`) |
 | `opencode/tools/*.ts` | 8 custom tools (agenix-manager, ci-monitor, just, nix-eval, nix-flake-check, nix-hosts, opencode-models, tailscale-manager) |
 
