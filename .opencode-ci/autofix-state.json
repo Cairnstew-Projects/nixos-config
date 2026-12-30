@@ -254,6 +254,15 @@
           "outcome": "pending"
         }
       ]
+    },
+    "pr-284": {
+      "attempts": [
+        {
+          "issue": 284,
+          "at": "2026-12-30T01:36:55.958805137Z",
+          "outcome": "pending"
+        }
+      ]
     }
   },
   "events": [
@@ -475,6 +484,12 @@
       "fingerprint": "pr-283",
       "issue": 283,
       "at": "2026-12-30T01:34:47.87306061Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-284",
+      "issue": 284,
+      "at": "2026-12-30T01:36:55.958805137Z"
     }
   ]
 }
