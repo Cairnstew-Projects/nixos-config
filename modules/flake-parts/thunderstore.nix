@@ -53,6 +53,10 @@ let
   apiScript = ./thunderstore-api.py;
   syncScript = ./thunderstore-sync.py;
   checksumsScript = ./thunderstore-checksums.py;
+  commonScript = ./thunderstore_common.py;
+
+  mkCommonDir = pkgs:
+    pkgs.writeTextDir "thunderstore_common.py" (builtins.readFile commonScript);
 
   # The shared pack builder, wired to one pack directory.
   buildPack = pkgs: name:
@@ -85,6 +89,7 @@ let
         fi
         export THUNDERSTORE_API=${apiScript}
         export THUNDERSTORE_PACKS_DIR=${packsDir}
+        export PYTHONPATH=${mkCommonDir pkgs}"''${PYTHONPATH:+:$PYTHONPATH}"
         exec ${pkgs.python3}/bin/python3 ${syncScript} "$@"
       ''
     );
@@ -102,6 +107,7 @@ let
         export PATH=${pkgs.coreutils}/bin:${pkgs.gnused}/bin:$PATH
         export THUNDERSTORE_API=${apiScript}
         export THUNDERSTORE_PACKS_DIR=${packsDir}
+        export PYTHONPATH=${mkCommonDir pkgs}"''${PYTHONPATH:+:$PYTHONPATH}"
         exec ${pkgs.python3}/bin/python3 ${checksumsScript} "$@"
       ''
     );

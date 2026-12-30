@@ -67,9 +67,9 @@ export default {
         signal: controller.signal,
       })) {
         const sessionID =
-          (event as any)?.properties?.sessionID ??
-          (event as any)?.data?.sessionID ??
-          (event as any)?.sessionID;
+          event?.properties?.sessionID ??
+          event?.data?.sessionID ??
+          event?.sessionID;
         if (!sessionID) continue;
 
         let row: SessionRow | null = null;

@@ -20,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
 DATA_DIR = os.environ.get("MC_DATA_DIR", "/mnt/data/minecraft")
-SERVERS = os.environ.get("MC_SERVERS", "").split(":")
+SERVERS = [s for s in os.environ.get("MC_SERVERS", "").split(":") if s]
 
 SVC = "minecraft-server-{}"
 LOG = "{}/{}/logs/latest.log"
@@ -42,7 +42,7 @@ def read_players(name):
             return None, None
         players, max_players = matches[-1]
         return int(players), int(max_players)
-    except Exception:
+    except OSError:
         return None, None
 
 
@@ -134,6 +134,11 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, {
                 "name": name, "action": action, "ok": False,
                 "error": (e.stderr or b"").decode("utf-8", "replace").strip(),
+            })
+        except OSError as e:
+            self._send(500, {
+                "name": name, "action": action, "ok": False,
+                "error": str(e),
             })
 
 

@@ -21,6 +21,10 @@ def colorize(text, color):
     return f"{color}{text}{RESET}"
 
 
+def valid_entry_name(name):
+    return bool(name) and name not in (".", "..") and not any(ch in name for ch in ("/", "\\", "\x00"))
+
+
 BACKUP_DIR = Path.home() / ".local" / "share" / "foundation-save-deployer" / "backups"
 TEMPLATES_DIR = Path.home() / ".local" / "share" / "foundation-save-deployer" / "templates"
 STEAM_SAVE_REL = "steamapps/compatdata/690830/pfx/drive_c/users/steamuser/Documents/Polymorph Games/Foundation/Save Game"
@@ -182,6 +186,9 @@ class SaveManager:
             backup_name = name
         else:
             backup_name = f"foundation-saves-{datetime.datetime.now().strftime('%Y-%m-%d-%H%M%S')}"
+        if not valid_entry_name(backup_name):
+            print(f"{colorize(f'Invalid backup name: {backup_name}', RED)}")
+            return 1
         dest = self.backup_dir / backup_name
         dest.mkdir(parents=True, exist_ok=True)
         for s in saves:
@@ -271,6 +278,9 @@ class SaveManager:
         return 0
 
     def cmd_create_template(self, name, save_file=None):
+        if not valid_entry_name(name):
+            print(f"{colorize(f'Invalid template name: {name}', RED)}")
+            return 1
         if not self.save_path or not self.save_path.exists():
             print(f"{colorize('Save directory not found.', RED)}")
             return 1

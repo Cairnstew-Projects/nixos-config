@@ -23,12 +23,13 @@ bumping `version`:
 | `otlpPorts.grpc` / `.http` | `4317` / `4318` | Loopback OTLP ingest ports |
 | `minioPort` | `9005` | Loopback object-storage port |
 | `dataDir` | `/var/lib/future-agi` | Host data subdirs (app/postgres/clickhouse) |
+| `temporalDir` | `null` | Separate fast-storage bind mount for `/data/temporal` (Temporal SQLite) |
 | `backend` / `autoPrune` | `docker` / `true` | OCI backend |
 | `telemetry` | `false` | Deployment telemetry (off ⇒ `FUTURE_AGI_TELEMETRY_DISABLED=true`) |
 | `adminEmail` / `adminName` | `null` / `""` | Bootstrap owner account (created by timer once API is healthy) |
 | `adminPasswordSecret` | `futureagi-admin-password` | agenix secret for the bootstrap password |
 | `publicHost` | `null` | Tailnet host name used for public URL env vars |
-| `tailnet.enable` | `true` | `tailscale serve` on `:8450` UI, `:8451` API, `:8452` storage |
+| `tailnet.enable` | `true` | `tailscale serve` on `:8450` UI, `:8451` API, `:8452` storage, `:8453` gateway |
 | `extraEnvironment` / `extraVolumes` | `{}` / `[]` | Escape hatches for the app container |
 
 Secrets (agenix, scope `main`, hosted on `server`): `futureagi-secret-key`,
@@ -37,6 +38,8 @@ Secrets (agenix, scope `main`, hosted on `server`): `futureagi-secret-key`,
 `futureagi-code-executor-token`, `futureagi-minio-root-password`,
 `futureagi-property-catalog-password`,
 `futureagi-property-catalog-consumer-password`, `futureagi-admin-password`.
+Opencode client credentials (`hosts: null`, readable by the primary user):
+`futureagi-gateway-api-key`, `futureagi-mcp-api-key`, `futureagi-mcp-secret-key`.
 
 Secret-derived env vars (plus the Redis/Postgres DSNs that embed them) are
 rendered at boot into `/run/future-agi/{app,postgres,clickhouse}.env` (0600)
@@ -61,9 +64,33 @@ assets break behind a Caddy path prefix). Add a dashboard card with
 
 ## Notes
 
+- **Opencode integration** (`modules/nixos/homeManager/config.nix`):
+  - Provider `future-agi` → `https://server.tail685690.ts.net:8453/v1`
+    (tailnet gateway), API key from `futureagi-gateway-api-key`.
+  - Routing toggle: `my.programs.opencode.futureAgiRoute.enable` (defaults to
+    true when the gateway secret exists) rewrites configured model ids through
+    `modelMap` — default model, agent models, title model and fallback chains.
+    The default `opencode-go/deepseek-v4.1-flash` becomes
+    `future-agi/deepseek/deepseek-v4.1-flash-1214`. Set `enable = false` to
+    restore direct provider calls (or override `modelMap` for other entries).
+  - Remote MCP `future-agi` → `https://server.tail685690.ts.net:8451/mcp`
+    with `X-Api-Key` / `X-Secret-Key` from the `futureagi-mcp-*` secrets.
+  - The gateway key is created from the admin org via
+    `POST /agentcc/api-keys/`; the MCP pair via
+    `POST /accounts/key/generate_secret_key/`. Both are persisted in Postgres
+    (`/mnt/data/future-agi/postgres`). The gateway upstream provider is an
+    organization credential (`POST /agentcc/provider-credentials/`, currently
+    `openrouter` with `deepseek/deepseek-v4.1-flash-1214` and
+    `openai/gpt-4o-mini`), pushed to the gateway via the org config sync.
+    Recreating the database requires recreating these keys and updating the
+    agenix secrets.
 - **First boot:** migrations take 10–30+ minutes; the UI shows a starting page
-  and `/health/` answers 503 until ready. The app image's healthcheck has a
-  3600 s start period.
+  and `/health/` answers 503 until ready (server measured 18m46s on 2026-12-26).
+  The app image's healthcheck has a 3600 s start period.
+- **Storage:** keep `temporalDir` on fast storage (NVMe). On `/mnt/data` (HDD,
+  ~85 ms/fsync) Temporal's SQLite logged `context deadline exceeded` constantly
+  and schedules failed; on NVMe (`/var/lib/future-agi-temporal` on server) the
+  errors disappear. Postgres/ClickHouse stay under `dataDir`.
 - **Standalone is permanent:** data cannot be migrated to Distributed/Helm.
 - **Enterprise features** (Epoch, Error Feed, Insights, Turing/Protect, Falcon)
   need a license key; OSS includes tracing, evals, simulate, gateway, guardrails.

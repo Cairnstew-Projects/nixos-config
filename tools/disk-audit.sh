@@ -10,6 +10,10 @@
 # Usage: tools/disk-audit.sh [--json] [--repo <path> ...]
 set -euo pipefail
 
+TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=tools/lib/json.sh
+. "$TOOLS_DIR/lib/json.sh"
+
 JSON=0
 REPOS=()
 while [[ $# -gt 0 ]]; do
@@ -27,7 +31,6 @@ size_of() { du -sh "$1" 2>/dev/null | cut -f1 || echo "?"; }
 df_pct() { df -P "$1" 2>/dev/null | awk 'NR==2 {gsub("%","",$5); print $5}'; }
 df_avail() { df -P "$1" 2>/dev/null | awk 'NR==2 {print $4}'; }
 
-json_str() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
 
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT

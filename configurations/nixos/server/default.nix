@@ -190,6 +190,10 @@ in
     # Big SATA data drive — Postgres/ClickHouse/app state would eat the 23 GB
     # free on the root NVMe; Docker image storage already lives on /mnt/data.
     dataDir = "/mnt/data/future-agi";
+    # Temporal's SQLite gets constant fsyncs; /mnt/data (HDD, ~85 ms/fsync)
+    # made Temporal persistence time out every second. Keep its DB on the
+    # NVMe root volume (a few MB; object storage stays on /mnt/data).
+    temporalDir = "/var/lib/future-agi-temporal";
     # 8000 is taken by SillyTavern; the tailnet API listener (:8451) forwards
     # to this loopback port.
     apiPort = 18000;

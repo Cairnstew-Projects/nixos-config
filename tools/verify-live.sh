@@ -51,7 +51,7 @@ for arg in "$@"; do
     ts) ts=1 ;;
   esac
 done
-for unit in ${units[@]+"${units[@]}"}; do
+for unit in "${units[@]}"; do
   state=$(systemctl is-active "$unit" 2>/dev/null || true)
   printf 'unit\t%s\t%s\n' "$unit" "${state:-unknown}"
 done
@@ -65,7 +65,7 @@ if [[ ${#ports[@]} -gt 0 ]]; then
     fi
   done
 fi
-for url in ${urls[@]+"${urls[@]}"}; do
+for url in "${urls[@]}"; do
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" 2>/dev/null || echo 000)
   printf 'http\t%s\t%s\n' "$url" "$code"
 done

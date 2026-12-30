@@ -37,8 +37,8 @@ opencode prefixes MCP tool names with the server: `helium_list_pages`,
 | Console / network | `list_console_messages`, `list_network_requests`, `get_network_request` |
 | Navigate | `navigate_page` (`url`, `back`, `forward`, `reload`) |
 | Act | `click`, `fill`, `fill_form`, `press_key`, `hover`, `select_option`, uploads, dialogs |
-| Arbitrary JS (JSON-serialisable result) | `evaluate_script` |
-| New tab | `new_page` — opens a **tab in the current window** |
+| Arbitrary JS (JSON-serialisable result) | `evaluate_script` (keep payloads/chunks ≤1 MB to avoid the MCP request timeout) |
+| New tab | `new_page` — opens a **tab in the current window**; its default navigation timeout is 10 s and a timeout leaves no tab, so open `about:blank` first on slow links |
 | Close | `close_page` (the last page cannot be closed) |
 | Performance / audits | `performance_start_trace`/`performance_stop_trace`, `lighthouse_audit` |
 | Watch the window over time | `screencast_start` (`browserWindow: true` needs Chromium 159+) |
@@ -115,3 +115,39 @@ default for understanding. Use screenshots only when layout/appearance matters.
 - Grounded in `modules/home/helium/options.nix:78`,
   `GOTCHAS.md:3347`, and
   `modules/nixos/profiles/system/workstation.nix:103`.
+
+### 2026-12-27 — the helium tools exist in the catalog even when no Helium is running; ECONNREFUSED → use Playwright
+- Lesson: the Availability section only covers "if the tools are missing".
+  When the desktop is at the SDDM greeter (no graphical session, no Helium
+  process), the `helium` tools are still listed and every call fails with
+  `Could not connect to Chrome … ECONNREFUSED 127.0.0.1:9222`. Launching
+  `helium` from the mosh shell fails with "Missing X server or $DISPLAY", and a
+  leftover `~/.config/net.imput.helium/DevToolsActivePort` (dated days earlier)
+  looks valid but is stale. Playwright's headless Chromium drove the same
+  tailnet URL and reproduced the web flow, so a browser bug can still be
+  debugged without Helium.
+- Fix: before using the helium tools check `pgrep -af helium` and
+  `$DISPLAY`/`$WAYLAND_DISPLAY`; don't trust an old `DevToolsActivePort`; when
+  there is no graphical session, fall back to Playwright instead of retrying.
+
+### 2026-12-29 — `new_page` nav timeout is 10s and leaves no page; open `about:blank` first on a slow link
+- Lesson: `new_page({url})` defaults to a 10s navigation timeout. On a slow
+  connection (this run: ~0.5 Mbps / 1–2s TTFB) it failed with `Navigation timeout
+  of 10000 ms exceeded` and `list_pages` was unchanged — no tab was created, so
+  the next tool call silently had no target. A single `evaluate_script` doing a
+  10MB fetch also hit the MCP request timeout; a 1MB fetch returned fine.
+- Fix: create the tab with `new_page({url: "about:blank"})` (no network), then
+  drive it with small `evaluate_script` chunks (≤1MB) instead of one big fetch,
+  and re-check `list_pages` after any failed `new_page` before acting.
+
+### 2026-12-29 — `list_network_requests` is empty on a pre-existing tab; re-navigate via MCP to get the real error
+- Lesson: on the repo tab that was already open before this session,
+  `list_network_requests` returned "No requests found" and
+  `list_console_messages` was empty even though `performance.getEntriesByType
+  ("resource")` held 157 entries. A fresh `navigate_page` through the MCP on a
+  new tab recorded the actual failure (`Failed to load resource:
+  net::ERR_NETWORK_CHANGED`) and populated the request log.
+- Fix: when diagnosing why an existing tab is stuck, don't trust an empty
+  request/console list — either reproduce with `navigate_page` on a new tab or
+  read `performance` entries, `document.readyState` and `document.body.innerText`
+  via `evaluate_script`.
