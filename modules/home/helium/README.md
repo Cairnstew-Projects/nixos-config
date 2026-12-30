@@ -233,7 +233,10 @@ the MCP session, `take_snapshot` digests them, and `new_page` opens a tab in the
 current window (OS-window creation is CDP `Target.createTarget {newWindow:true}`
 or `helium --new-window <url>`). Playwright MCP also attaches via
 `--cdp-endpoint`, but only sees the page it created, so it is not the
-window-enumeration choice.
+window-enumeration choice. `new_page({url})` has a 10 s navigation timeout and
+leaves no tab when it times out — on slow links open `about:blank` first and
+rerun `list_pages` after a failed call. Keep `evaluate_script` payloads in
+chunks of ≤1 MB to stay below the MCP request timeout.
 
 ## Appearance (UI-only) and extensions
 

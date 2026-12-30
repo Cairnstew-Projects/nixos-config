@@ -37,8 +37,8 @@ opencode prefixes MCP tool names with the server: `helium_list_pages`,
 | Console / network | `list_console_messages`, `list_network_requests`, `get_network_request` |
 | Navigate | `navigate_page` (`url`, `back`, `forward`, `reload`) |
 | Act | `click`, `fill`, `fill_form`, `press_key`, `hover`, `select_option`, uploads, dialogs |
-| Arbitrary JS (JSON-serialisable result) | `evaluate_script` |
-| New tab | `new_page` — opens a **tab in the current window** |
+| Arbitrary JS (JSON-serialisable result) | `evaluate_script` (keep payloads/chunks ≤1 MB to avoid the MCP request timeout) |
+| New tab | `new_page` — opens a **tab in the current window**; its default navigation timeout is 10 s and a timeout leaves no tab, so open `about:blank` first on slow links |
 | Close | `close_page` (the last page cannot be closed) |
 | Performance / audits | `performance_start_trace`/`performance_stop_trace`, `lighthouse_audit` |
 | Watch the window over time | `screencast_start` (`browserWindow: true` needs Chromium 159+) |
