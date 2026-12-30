@@ -8,9 +8,13 @@ class _App(Protocol):
     def pop_screen(self) -> None: ...
 
 
+class _Host(Protocol):
+    app: _App
+
+
 class LoggingMixin:
     def log_event(self, msg: str) -> None:
-        cast(_App, self).log(msg)
+        cast(_Host, self).app.log(msg)
 
 
 class RefreshMixin:
@@ -31,7 +35,7 @@ class SelectionMixin:
 
 class NavigationMixin:
     async def action_back(self) -> None:
-        cast(_App, self).pop_screen()
+        cast(_Host, self).app.pop_screen()
 
     async def action_forward(self) -> None:
         pass
