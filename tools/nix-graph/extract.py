@@ -542,7 +542,7 @@ def grep_baseline(file_paths: list[str]) -> dict:
                 capture_output=True, text=True,
             )
             return [l for l in result.stdout.split("\n") if l.strip()]
-        except Exception:
+        except OSError:
             return []
     return {
         "mkForce": run_grep("lib.mkForce"),

@@ -41,7 +41,7 @@ def test_load_rows_hook_overridable() -> None:
 
 
 def test_base_load_rows_returns_empty() -> None:
-    assert ListScreen.load_rows(None) == []  # type: ignore[arg-type]
+    assert ListScreen().load_rows() == []
 
 
 def test_logging_mixin_exists() -> None:
