@@ -68,6 +68,10 @@
         {
           "at": "2026-12-29T03:09:25.230346025Z",
           "outcome": "pending"
+        },
+        {
+          "at": "2026-12-31T01:15:20.581635271Z",
+          "outcome": "pending"
         }
       ]
     },
@@ -578,6 +582,11 @@
       "type": "attempt",
       "fingerprint": "flow-feature",
       "at": "2026-12-31T01:15:18.428781286Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "flow-harden",
+      "at": "2026-12-31T01:15:20.581635271Z"
     }
   ]
 }
