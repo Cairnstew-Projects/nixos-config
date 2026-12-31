@@ -116,7 +116,8 @@ EOS
 if [[ "$TARGET" == "local" ]]; then
   OUT=$(bash -s -- "${CHECKS[@]}" <<< "$(remote_script)")
 else
-  OUT=$(ssh "$TARGET" bash -s -- "${CHECKS[@]}" <<< "$(remote_script)")
+  printf -v quoted_checks ' %q' "${CHECKS[@]}"
+  OUT=$(ssh "$TARGET" bash -s <<< "$(printf 'set --%s\n%s\n' "$quoted_checks" "$(remote_script)")")
 fi
 
 if [[ "$JSON" == 1 ]]; then
