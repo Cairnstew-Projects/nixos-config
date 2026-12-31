@@ -136,7 +136,7 @@
             # Check for TODO/FIXME
             echo "→ Checking for TODO/FIXME comments..."
             todos=$(grep -r "TODO\|FIXME\|XXX" --include="*.nix" . 2>/dev/null || true)
-            todo_count=$(echo "$todos" | grep -c . || echo 0)
+            todo_count=$(printf '%s\n' "$todos" | grep -c . || true)
             if [ "$todo_count" -gt 0 ]; then
               echo -e "  ''${YELLOW}ℹ Found $todo_count TODO/FIXME comment(s)''${NC}"
             fi
@@ -144,7 +144,7 @@
             # Check for empty files
             echo "→ Checking for empty/placeholder files..."
             while IFS= read -r file; do
-              lines=$(grep -c . "$file" 2>/dev/null || echo 0)
+              lines=$(grep -c . "$file" 2>/dev/null || true)
               if [ "$lines" -lt 5 ]; then
                 echo -e "  ''${YELLOW}ℹ $file has only $lines lines''${NC}"
               fi

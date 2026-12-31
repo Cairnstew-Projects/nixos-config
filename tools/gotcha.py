@@ -59,6 +59,8 @@ def main() -> int:
     parser.add_argument("--count", action="store_true", help="print the entry count")
     parser.add_argument("--json", action="store_true", help="emit matches as JSON")
     args = parser.parse_args()
+    if args.lines < 0 or args.chars < 0 or args.max < 0:
+        parser.error("--lines, --chars, and --max must be non-negative")
 
     path = Path(args.file)
     if not path.is_file():

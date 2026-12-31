@@ -21,10 +21,41 @@ JSON=0
 declare -a CHECKS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --host) TARGET="${2:?--host needs a value}"; shift 2 ;;
-    --unit) CHECKS+=("u:${2:?--unit needs a name}"); shift 2 ;;
-    --port) CHECKS+=("p:${2:?--port needs a number}"); shift 2 ;;
-    --http) CHECKS+=("h:${2:?--http needs a URL}"); shift 2 ;;
+    --host)
+      TARGET="${2:?--host needs a value}"
+      if [[ ! "$TARGET" =~ ^[A-Za-z0-9][A-Za-z0-9._@:-]*$ ]]; then
+        echo "verify-live: invalid --host: $TARGET" >&2
+        exit 2
+      fi
+      shift 2
+      ;;
+    --unit)
+      unit="${2:?--unit needs a name}"
+      if [[ ! "$unit" =~ ^[A-Za-z0-9@_][A-Za-z0-9@_.:-]*$ ]]; then
+        echo "verify-live: invalid --unit: $unit" >&2
+        exit 2
+      fi
+      CHECKS+=("u:$unit")
+      shift 2
+      ;;
+    --port)
+      port="${2:?--port needs a number}"
+      if [[ ! "$port" =~ ^[0-9]+$ ]] || (( port < 1 || port > 65535 )); then
+        echo "verify-live: invalid --port: $port" >&2
+        exit 2
+      fi
+      CHECKS+=("p:$port")
+      shift 2
+      ;;
+    --http)
+      url="${2:?--http needs a URL}"
+      if [[ ! "$url" =~ ^https?://[^[:space:]]+$ ]]; then
+        echo "verify-live: invalid --http URL: $url" >&2
+        exit 2
+      fi
+      CHECKS+=("h:$url")
+      shift 2
+      ;;
     --gpu) CHECKS+=("gpu"); shift ;;
     --tailscale) CHECKS+=("ts"); shift ;;
     --json) JSON=1; shift ;;
@@ -85,7 +116,8 @@ EOS
 if [[ "$TARGET" == "local" ]]; then
   OUT=$(bash -s -- "${CHECKS[@]}" <<< "$(remote_script)")
 else
-  OUT=$(ssh "$TARGET" bash -s -- "${CHECKS[@]}" <<< "$(remote_script)")
+  printf -v quoted_checks ' %q' "${CHECKS[@]}"
+  OUT=$(ssh "$TARGET" bash -s <<< "$(printf 'set --%s\n%s\n' "$quoted_checks" "$(remote_script)")")
 fi
 
 if [[ "$JSON" == 1 ]]; then
