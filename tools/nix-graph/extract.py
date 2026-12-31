@@ -34,7 +34,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(
-    os.environ.get("REPO_ROOT", "/home/seanc/nixos-config")
+    os.environ.get("REPO_ROOT") or Path(__file__).resolve().parents[2]
 ).resolve()
 
 # ── V1 scope file list ─────────────────────────────────────────────────────

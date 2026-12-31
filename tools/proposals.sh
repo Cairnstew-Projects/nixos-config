@@ -19,7 +19,14 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --all) MODE="all"; shift ;;
     --count) MODE="count"; shift ;;
-    --cap) CAP="${2:-10}"; shift 2 ;;
+    --cap)
+      CAP="${2:?--cap needs a value}"
+      if [[ ! "$CAP" =~ ^[0-9]+$ ]]; then
+        echo "proposals: --cap must be a non-negative integer" >&2
+        exit 2
+      fi
+      shift 2
+      ;;
     --file) FILE="${2:?--file needs a path}"; shift 2 ;;
     -h|--help)
       sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
