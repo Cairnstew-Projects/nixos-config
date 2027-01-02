@@ -154,6 +154,8 @@ writeShellApplication {
 
       echo "$DATA" | jq -c '.workflow_runs[]' 2>/dev/null | while IFS= read -r run; do
         [ -z "$run" ] && continue
+        CURRENT=$(wc -l < "$CANDIDATE_FILE")
+        if [ "$CURRENT" -ge "$LIMIT" ]; then continue; fi
         ID=$(echo "$run" | jq -r '.id // empty')
         CREATED=$(echo "$run" | jq -r '.created_at // ""')
         STATUS=$(echo "$run" | jq -r '.conclusion // .status // "unknown"')
@@ -165,9 +167,6 @@ writeShellApplication {
         [ -n "$CUTOFF" ] && [ "$CREATED" \> "$CUTOFF" ] && continue
 
         echo "$ID|$STATUS|$NAME|$BRANCH|$CREATED" >> "$CANDIDATE_FILE"
-
-        CURRENT=$(wc -l < "$CANDIDATE_FILE")
-        if [ "$CURRENT" -ge "$LIMIT" ]; then break; fi
       done
 
       CURRENT=$(wc -l < "$CANDIDATE_FILE")
