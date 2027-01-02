@@ -62,7 +62,7 @@ let
             | .value.TailscaleIPs[]' <<< "$status_json" 2>/dev/null || true)
           for peer in $CANARY_PEERS; do
             if grep -qxF "$peer" <<< "$online_ips"; then
-              candidates="$candidates${candidates:+ }$peer"
+              candidates="$candidates''${candidates:+ }$peer"
             fi
           done
         else
