@@ -3587,3 +3587,41 @@ Symptom: after future-agi bring-up on `server`, Docker healthchecks passed (UI/A
 Cause: the future-agi `app` container stores its embedded Temporal dev server SQLite database at `/data/temporal/temporal.db`; with `dataDir` on the 1.8T SATA HDD, every SQLite fsync stalls Temporal persistence past its internal deadlines.
 
 Fix: bind-mount fast storage over `/data/temporal` (module option `my.services.future-agi.temporalDir`, set to `/var/lib/future-agi-temporal` on `server`). Stop the app, copy the existing `temporal.db*` across so the registered schedules survive, start again, then confirm `docker logs --since 1m future-agi-app | grep -c "context deadline exceeded"` is 0 and `temporal schedule list --address 127.0.0.1:7233` lists the schedules. Keep Postgres/ClickHouse under `dataDir` and measure fsync latency before blaming Temporal itself.
+
+---
+
+**Future AGI gateway model 404/400 is org-provider state in `agentcc_provider_credential` (Postgres), not the repo config — and opencode-go cannot be served through the v1.68.2 gateway** (2027-01-02, server)
+
+Symptom: after merging the desktop branch and switching `server`, `opencode --standalone --prompt …` failed with `model "deepseek/deepseek-v4.1-flash-1214" was not found: no provider your organization can use serves it` (HTTP 404), and a direct gateway `/v1/chat/completions` with the gateway's own catalog id `deepseek-v4.1-flash` returned `provider "opencode-go" configuration error: base_url is required because no upstream endpoint is configured for this provider` (HTTP 400). `GET /v1/models` (on the gateway, with `futureagi-gateway-api-key`) is the source of truth for which model ids the org can call.
+
+Cause: the gateway's org providers are rows in Postgres table `agentcc_provider_credential` (`provider_name`, `base_url`, `models_list`, `is_active`, `deleted`), pushed to the gateway every ~60s from the app's `/agentcc/org-configs/bulk/`. The documented working `openrouter` row (`base_url https://openrouter.ai/api/v1`, models `deepseek/deepseek-v4.1-flash-1214` + `openai/gpt-4o-mini`, see `modules/nixos/future-agi/README.md:83`) had been soft-deleted (`deleted=t`) and an `opencode-go` row created with an **empty** `base_url` and model `deepseek-v4.1-flash`. Setting that `base_url` to `https://opencode.ai/zen/go/v1` lets the gateway reach OpenCode Go, but OpenCode Go rejects every request without the `x-opencode-session` header (`400 MissingSessionID`, see GOTCHAS.md:2128), and the v1.68.2 app `ProviderConfig` contract (`extra="forbid"`) has no `headers` field, so the gateway cannot inject it — the header the client sends is not forwarded either.
+
+Fix: restore the documented state in Postgres — `update agentcc_provider_credential set deleted=false, deleted_at=null, is_active=true where provider_name='openrouter'; update agentcc_provider_credential set is_active=false where provider_name='opencode-go';` — wait ~60s for the next sync, then confirm `GET /v1/models` lists `deepseek/deepseek-v4.1-flash-1214` and a chat completion returns 200. `manage.py shell` refuses to run in the live container (`model_hub/apps.py` mutation guard) unless `NO_STARTUP_DB_MUTATIONS=false` is passed to `docker exec -e`; `psql` via `docker exec future-agi-postgres` needs no extra flag (`$POSTGRES_USER`/`$POSTGRES_DB` are set in the container).
+
+---
+
+**`opencode run --help` on the live host cancels the active session and restarts the shared server (opencode 2.3.0)** (2027-01-02, server)
+
+Symptom: running `opencode run --help` (or `opencode --standalone run --help`) from any directory returns `{"error":{"type":"unknown","message":"Command cancelled"}}`, and the running interactive/`opencode-web` session immediately drops and reconnects (the active build session reported "The server restarted while you were working" each time; it happened three times in one session). Root `opencode --help` is safe and lists the subcommands (`run`, `mini`, `serve`, `api`, `debug`, …).
+
+Fix: never introspect `opencode run` from inside a live session on that host. Test headless behaviour with `opencode --standalone --prompt "…"` in a scratch dir, then read the reply and model from the session rows (`session_v2.title`/`model`, `session_message.data.content[].text`) — the standalone TUI output is an escape-code stream, not usable text. For a cheap live reply the session title should be the prompt text and the final message's `content` should be `[{"type":"text","text":"OK"}]` (see `~/.local/share/opencode/opencode.db`).
+
+---
+
+**Whole checkout root-owned: untracked root-owned copies of tracked files block `git checkout`, and root-owned `.git` dirs break fetch/gitreposync** (2027-01-02, server)
+
+Symptom: `git fetch` failed with `error: insufficient permission for adding an object to repository database .git/objects` / `fatal: unpack-objects failed`, `git checkout master` failed with `error: The following untracked working tree files would be overwritten by checkout` for paths that *are* tracked on the target branch (`archive/github-workflows/*`, `modules/home/caelestia/*`, `tools/lib/*`), and `systemctl --user status git-repo-sync-nix-config.service` showed a 5-minute failure loop (exit 128) with the same unpack error. `find . -path ./.git -prune -o -not -user "$(whoami)" -print` listed 40 root-owned paths including untracked directories and `.git/objects/xx`.
+
+Cause: a root-run process earlier left root-owned directories (the fanout dirs in `.git/objects`, plus untracked duplicates of tracked files in the working tree). Git cannot write objects into root-owned `.git/objects` dirs, and cannot create a tracked file where a root-owned untracked copy already sits; the repo sync service then fails on every timer tick.
+
+Fix: `sudo chown -R "$(id -un):$(id -gn)" /home/seanc/nixos-config` (or at least `.git` plus the root-owned paths), then delete the root-owned untracked duplicates for paths tracked on the target branch (`git ls-tree -r --name-only <branch> -- <path>` to confirm) and re-run the checkout. Verify `find .git -not -user "$(id -un)" | wc -l` is 0 and that `git-repo-sync-nix-config.service` succeeds on its next run.
+
+---
+
+**A bash `${VAR:+ }` / `${VAR:-default}` inside a Nix `''` indented string is Nix interpolation — write `''${` or the build's shellcheck gate fails** (2027-01-02, server)
+
+Symptom: `nix run` on `server` failed building `tailscale-watchdog.drv` with shellcheck SC2154 `candidatescandidates is referenced but not assigned` at `line 55` of the generated script, rendered from `candidates="$candidates${candidates:+ }$peer"` in `modules/nixos/tailscale-watchdog/config.nix:65`. Eval (`nix eval .#nixosConfigurations.server.config.system.build.toplevel.drvPath`) passed, so only the build caught it; `writeShellApplication` turned the shellcheck warning into a hard failure.
+
+Cause: inside a Nix `''` string `${...}` is Nix interpolation, not bash; Nix interpolated the bash parameter expansion's value at build time, emitting `candidatescandidates:+`. The escaping rule is the `''$` form from GOTCHAS.md:1259, but a `${VAR:+ }` in shell code reads as plain bash and gets missed.
+
+Fix: escape every bash parameter expansion in indented strings as `''${…}` (`''${candidates:+ }`, `''${TMPDIR:-/tmp}`), then verify with a build (`nix build`/`nix run`), not just eval — the shellcheck gate only runs during the build.
