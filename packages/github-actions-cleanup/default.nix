@@ -167,7 +167,7 @@ writeShellApplication {
         echo "$ID|$STATUS|$NAME|$BRANCH|$CREATED" >> "$CANDIDATE_FILE"
 
         CURRENT=$(wc -l < "$CANDIDATE_FILE")
-        [ "$CURRENT" -ge "$LIMIT" ] && break
+        if [ "$CURRENT" -ge "$LIMIT" ]; then break; fi
       done
 
       CURRENT=$(wc -l < "$CANDIDATE_FILE")
