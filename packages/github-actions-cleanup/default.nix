@@ -91,6 +91,18 @@ writeShellApplication {
       echo "Error: Could not detect owner/repo. Use --owner and --repo."
       exit 1
     fi
+    if [[ ! "$OWNER" =~ ^[A-Za-z0-9._-]+$ ]] || [[ ! "$REPO" =~ ^[A-Za-z0-9._-]+$ ]]; then
+      echo "Error: invalid owner/repo: $OWNER/$REPO" >&2
+      exit 1
+    fi
+    if ! [[ "$OLDER_THAN_DAYS" =~ ^[0-9]+$ ]]; then
+      echo "Error: --older-than must be a non-negative integer" >&2
+      exit 1
+    fi
+    if ! [[ "$LIMIT" =~ ^[0-9]+$ ]] || [ "$LIMIT" -lt 1 ]; then
+      echo "Error: --limit must be a positive integer" >&2
+      exit 1
+    fi
 
     echo "Target: $OWNER/$REPO"
 
@@ -124,9 +136,17 @@ writeShellApplication {
       URL="$API?per_page=100&page=$PAGE"
 
       if $USE_CURL; then
-        DATA=$(curl -sL -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "$URL")
+        if ! DATA=$(curl --fail --silent --show-error --location --max-time 30 \
+          -H "Authorization: Bearer $TOKEN" \
+          -H "Accept: application/vnd.github+json" "$URL"); then
+          echo "Error: GitHub API request failed: $URL" >&2
+          exit 1
+        fi
       else
-        DATA=$(gh api "$URL" --paginate 2>/dev/null || echo '{"workflow_runs":[]}')
+        if ! DATA=$(gh api "$URL"); then
+          echo "Error: gh api request failed: $URL" >&2
+          exit 1
+        fi
       fi
 
       RUN_COUNT=$(echo "$DATA" | jq -r '.workflow_runs | length' 2>/dev/null || echo 0)
@@ -134,6 +154,8 @@ writeShellApplication {
 
       echo "$DATA" | jq -c '.workflow_runs[]' 2>/dev/null | while IFS= read -r run; do
         [ -z "$run" ] && continue
+        CURRENT=$(wc -l < "$CANDIDATE_FILE")
+        if [ "$CURRENT" -ge "$LIMIT" ]; then continue; fi
         ID=$(echo "$run" | jq -r '.id // empty')
         CREATED=$(echo "$run" | jq -r '.created_at // ""')
         STATUS=$(echo "$run" | jq -r '.conclusion // .status // "unknown"')
@@ -145,9 +167,6 @@ writeShellApplication {
         [ -n "$CUTOFF" ] && [ "$CREATED" \> "$CUTOFF" ] && continue
 
         echo "$ID|$STATUS|$NAME|$BRANCH|$CREATED" >> "$CANDIDATE_FILE"
-
-        CURRENT=$(wc -l < "$CANDIDATE_FILE")
-        [ "$CURRENT" -ge "$LIMIT" ] && break
       done
 
       CURRENT=$(wc -l < "$CANDIDATE_FILE")
@@ -186,29 +205,43 @@ writeShellApplication {
 
     echo ""
     DELETED=0
+    FAILED=0
+    ATTEMPT=0
     while IFS='|' read -r id rest; do
-      DELETED=$((DELETED + 1))
-      echo -n "  [$DELETED/$TOTAL] Deleting #$id ... "
+      ATTEMPT=$((ATTEMPT + 1))
+      echo -n "  [$ATTEMPT/$TOTAL] Deleting #$id ... "
       if $USE_CURL; then
-        HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE \
+        if ! HTTP_STATUS=$(curl --silent --show-error --max-time 30 -o /dev/null -w "%{http_code}" -X DELETE \
           -H "Authorization: Bearer $TOKEN" \
           -H "Accept: application/vnd.github+json" \
-          "$API/$id")
+          "$API/$id"); then
+          echo "FAILED (curl error)"
+          FAILED=$((FAILED + 1))
+          continue
+        fi
         if [ "$HTTP_STATUS" = "204" ]; then
           echo "deleted"
+          DELETED=$((DELETED + 1))
         else
           echo "FAILED (HTTP $HTTP_STATUS)"
+          FAILED=$((FAILED + 1))
         fi
       else
         if gh api -X DELETE "$API/$id" &>/dev/null; then
           echo "deleted"
+          DELETED=$((DELETED + 1))
         else
           echo "FAILED"
+          FAILED=$((FAILED + 1))
         fi
       fi
     done < "$CANDIDATE_FILE"
 
     echo ""
     echo "Done. Deleted $DELETED of $TOTAL candidate runs."
+    if [ "$FAILED" -gt 0 ]; then
+      echo "Error: $FAILED deletion(s) failed." >&2
+      exit 1
+    fi
   '';
 }

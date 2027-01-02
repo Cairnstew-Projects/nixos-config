@@ -114,5 +114,23 @@ else
   bad "bad evidence refusal created a commit"
 fi
 
+# ── 7. path traversal cannot smuggle a denied target past the allow-list ───
+rm -f config.nix
+mkdir -p modules/nixos/secrets modules/home/opencode/skills
+printf 'secret-note\n' > modules/nixos/secrets/notes.md
+git add modules/nixos/secrets/notes.md
+git commit -qm add-fixture
+printf 'extra line\n' >> modules/nixos/secrets/notes.md
+before=$(commits)
+if run_helper --file modules/home/opencode/skills/../../../nixos/secrets/notes.md \
+  --commit-trailer 'Self-Improve: traversal' \
+  --evidence 'modules/nixos/secrets/notes.md:1' >/dev/null 2>&1; then
+  bad "path traversal into a denied directory should be refused"
+elif [[ "$(commits)" == "$before" ]]; then
+  ok "path traversal into a denied directory is refused, no commit"
+else
+  bad "path traversal refused but a commit was created"
+fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [[ "$fail" == 0 ]]

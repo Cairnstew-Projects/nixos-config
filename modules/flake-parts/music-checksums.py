@@ -30,7 +30,7 @@ import os
 import json
 import urllib.request
 
-from music_common import download_ytdlp, sha256_sri, tomllib
+from music_common import download_ytdlp, sha256_sri, tomllib, validate_song_key
 
 
 def download_direct(url: str, timeout: int = 180) -> bytes:
@@ -62,6 +62,7 @@ def main() -> None:
             errors.append(f"{song}: missing key or url")
             continue
         try:
+            validate_song_key(key)
             if source == "direct":
                 data = download_direct(url)
             elif source == "yt-dlp":

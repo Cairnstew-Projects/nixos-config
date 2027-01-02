@@ -26,7 +26,7 @@ import os
 import re
 import sys
 
-from music_common import download_ytdlp, sha256_sri, tomllib
+from music_common import download_ytdlp, sha256_sri, tomllib, validate_song_key
 
 
 def ext_from_format(fmt: str) -> str:
@@ -64,6 +64,7 @@ def main() -> None:
         cs = checksums[key]
         fmt = song.get("format", "ba[ext=m4a]")
         try:
+            validate_song_key(key)
             print(f"  downloading {key} ...")
             data = download_ytdlp(url, fmt, song.get("extractorArgs"))
             if sha256_sri(data) != cs["sha256"]:

@@ -120,8 +120,12 @@ session_bump() {
 # Repo root (run from anywhere under the checkout).
 REPO_ROOT="$(git -C "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
+REPO_REAL="$(realpath "$REPO_ROOT")"
 TARGET_FULL="$REPO_ROOT/$TARGET"
 [[ -f "$TARGET_FULL" ]] || [[ -e "$TARGET_FULL" ]] || fail "target does not exist on disk: $TARGET"
+TARGET_REAL="$(realpath "$TARGET_FULL")" || fail "cannot resolve target: $TARGET"
+[[ "$TARGET_REAL" == "$REPO_REAL/"* ]] || fail "target escapes the repository: $TARGET"
+TARGET="${TARGET_REAL#"$REPO_REAL/"}"
 
 is_denied() {
   local p="$1"
@@ -158,7 +162,6 @@ in_allowlist "$TARGET" || fail "target is not on the Decision-2 allow-list ($TAR
 if [[ -n "$EVIDENCE" ]]; then
   # Each evidence citation is a path optionally followed by :<line>. Verify every
   # cited file exists and, when a line is given, that it is within range.
-  repo_real="$(realpath "$REPO_ROOT")"
   while IFS= read -r evidence_line; do
     if [[ -z "$evidence_line" ]]; then continue; fi
     read -r -a citations <<< "$evidence_line"
@@ -176,7 +179,7 @@ if [[ -n "$EVIDENCE" ]]; then
         fail "evidence cites a file that does not exist: $path"
       fi
       resolved="$(realpath "$REPO_ROOT/$path")"
-      if [[ "$resolved" != "$repo_real/"* ]]; then
+      if [[ "$resolved" != "$REPO_REAL/"* ]]; then
         fail "evidence path escapes the repository: $path"
       fi
       if [[ -n "$line" ]]; then
