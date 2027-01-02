@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import os
+import re
 import subprocess
 import tempfile
 
@@ -13,6 +14,15 @@ try:
     import tomllib
 except ModuleNotFoundError:  # pragma: no cover
     import tomli as tomllib  # type: ignore
+
+
+_SONG_KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def validate_song_key(key: str) -> str:
+    if not isinstance(key, str) or ".." in key or not _SONG_KEY_RE.fullmatch(key):
+        raise ValueError(f"unsafe song key: {key!r}")
+    return key
 
 
 def sha256_sri(data: bytes) -> str:

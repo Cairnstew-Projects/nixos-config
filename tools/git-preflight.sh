@@ -94,7 +94,7 @@ else
 fi
 
 # ── 3. formatting over changed .nix files (never pass non-.nix paths) ────────
-mapfile -t nix_files < <(printf '%s\n' "${changed[@]:-}" | grep -E '\.nix$' | while read -r f; do [[ -f "$f" ]] && echo "$f"; done)
+mapfile -t nix_files < <(printf '%s\n' "${changed[@]:-}" | grep -E '\.nix$' | while IFS= read -r f; do [[ -f "$f" ]] && echo "$f"; done)
 if [[ ${#nix_files[@]} -eq 0 ]]; then
   record PASS "format/nix" "no changed .nix files"
 elif ! command -v nixpkgs-fmt >/dev/null 2>&1; then
@@ -125,38 +125,60 @@ fi
 if [[ "$WATCH_CI" == 1 ]]; then
   if ! command -v gh >/dev/null 2>&1; then
     record WARN "ci" "gh not on PATH"
+  elif ! command -v jq >/dev/null 2>&1; then
+    record WARN "ci" "jq not on PATH"
   else
     sha=$(git rev-parse HEAD)
-    runs=$(gh run list --commit "$sha" --limit 10 --json databaseId,status,conclusion,workflowName 2>/dev/null || echo '[]')
-    if [[ "$runs" == "[]" ]]; then
+    if ! runs=$(gh run list --commit "$sha" --limit 10 --json databaseId,status,conclusion,workflowName); then
+      record WARN "ci" "gh run list failed"
+    elif [[ "$runs" == "[]" ]]; then
       record WARN "ci" "no runs for $sha (not pushed yet?)"
     else
-      while IFS=' ' read -r id name; do
+      while IFS=$'\t' read -r id name; do
         [[ -n "$id" ]] || continue
         if gh run watch "$id" --exit-status >/dev/null 2>&1; then
           record PASS "ci/$name" "passed"
         else
           record FAIL "ci/$name" "failed ($id)"
         fi
-      done < <(printf '%s' "$runs" | jq -r '.[] | "\(.databaseId) \(.workflowName)"')
+      done < <(printf '%s' "$runs" | jq -r '.[] | "\(.databaseId)\t\(.workflowName)"')
     fi
   fi
 fi
 
 # ── output ──────────────────────────────────────────────────────────────────
+json_escape() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  s="${s//$'\t'/\\t}"
+  s="${s//$'\r'/\\r}"
+  s="${s//$'\n'/\\n}"
+  printf '%s' "$s"
+}
+
 failed=0
+for row in "${results[@]}"; do
+  IFS='|' read -r status _ _ <<< "$row"
+  [[ "$status" == FAIL ]] && failed=1
+done
+
 if [[ "$JSON" == 1 ]]; then
-  printf '%s\n' "${results[@]}" | awk -F'|' '
-    BEGIN { print "[" }
-    { printf "%s{\"status\":\"%s\",\"check\":\"%s\",\"detail\":\"%s\"}", (NR>1?",":""), $1, $2, $3 }
-    END { print "]" }'
+  printf '['
+  sep=""
+  for row in "${results[@]}"; do
+    IFS='|' read -r status check detail <<< "$row"
+    printf '%s{"status":"%s","check":"%s","detail":"%s"}' \
+      "$sep" "$(json_escape "$status")" "$(json_escape "$check")" "$(json_escape "$detail")"
+    sep=","
+  done
+  printf ']\n'
 else
   if [[ -n "$BASE" ]]; then base_label=$(git rev-parse --short "$BASE"); else base_label="worktree"; fi
   printf '\n== git preflight (base %s) ==\n' "$base_label"
   printf '%-6s %-28s %s\n' STATUS CHECK DETAIL
   for row in "${results[@]}"; do
     IFS='|' read -r status check detail <<< "$row"
-    [[ "$status" == FAIL ]] && failed=1
     printf '%-6s %-28s %s\n' "$status" "$check" "$detail"
   done
   [[ "$failed" == 1 ]] && printf '\npreflight: FAILED\n' || printf '\npreflight: ok\n'

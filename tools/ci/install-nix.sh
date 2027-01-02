@@ -15,6 +15,7 @@ fi
 tmp=$(mktemp "${TMPDIR:-/tmp}/install-nix.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 curl --proto '=https' --tlsv1.2 --fail --silent --show-error -L \
+  --retry 3 --retry-delay 2 --connect-timeout 15 --max-time 300 \
   https://install.determinate.systems/nix -o "$tmp"
 sh "$tmp" install --no-confirm
 
